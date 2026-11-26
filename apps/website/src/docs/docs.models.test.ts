@@ -275,6 +275,10 @@ describe('docs navigation', () => {
     });
     expect(getDocPagination('self-hosting/installation/umbrel')).toEqual({
       previous: { docId: 'self-hosting/installation/docker' },
+      next: { docId: 'self-hosting/installation/hostinger' },
+    });
+    expect(getDocPagination('self-hosting/installation/hostinger')).toEqual({
+      previous: { docId: 'self-hosting/installation/umbrel' },
       next: undefined,
     });
     expect(getDocPagination('unlisted')).toEqual({ previous: undefined, next: undefined });

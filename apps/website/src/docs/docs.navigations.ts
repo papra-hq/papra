@@ -48,6 +48,9 @@ export const docCategories: DocsCategory[] = [
           {
             docId: 'self-hosting/installation/umbrel',
           },
+          {
+            docId: 'self-hosting/installation/hostinger',
+          },
         ],
       },
     ],
