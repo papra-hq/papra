@@ -16,7 +16,11 @@ export const docCategories: DocsCategory[] = [
     sections: [
       {
         titleKey: 'docs.sections.getting-started',
-        items: [{ docId: 'user-guide/introduction' }],
+        items: [
+          { docId: 'user-guide/introduction' },
+          { docId: 'user-guide/advanced-search' },
+          { docId: 'user-guide/tagging-rules' },
+        ],
       },
     ],
   },
@@ -32,6 +36,9 @@ export const docCategories: DocsCategory[] = [
           {
             docId: 'self-hosting/chosing-a-method',
           },
+          {
+            docId: 'self-hosting/troubleshooting',
+          },
         ],
       },
       {
@@ -39,6 +46,9 @@ export const docCategories: DocsCategory[] = [
         items: [
           {
             docId: 'self-hosting/installation/docker',
+          },
+          {
+            docId: 'self-hosting/installation/docker-compose',
           },
         ],
       },

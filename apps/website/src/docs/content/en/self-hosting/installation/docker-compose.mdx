@@ -1,0 +1,142 @@
+---
+title: Docker Compose
+description: Self-host Papra using Docker Compose.
+---
+
+import Steps from '../../../../components/Steps.astro';
+import Tabs from '../../../../components/Tabs.astro';
+import Tab from '../../../../components/Tab.astro';
+import RandomStringGenerator from '../../../../components/RandomStringGenerator.astro';
+
+This guide covers how to deploy Papra using Docker Compose, ideal for users who prefer declarative configurations or plan to integrate Papra into a broader service stack.
+
+Using Docker Compose provides:
+- A single, versioned configuration file
+- Easy integration with volumes, networks, and service dependencies
+- Simplified updates and re-deployments
+
+This method supports both rootless and rootful Papra images. See the [Docker guide](/docs/self-hosting/installation/docker#image-variants) for the differences. The example below uses the recommended rootless image.
+
+## Prerequisites
+
+Ensure Docker and Docker Compose are installed on your host system. Official installation guides are available at [docker.com/get-started](https://www.docker.com/get-started).
+
+Verify the installation with:
+
+```bash
+docker --version
+docker compose version
+```
+
+The commands below assume a Unix-like host and shell. Run them as the user who will own Papra's data, not as root.
+
+## Deploy Papra
+
+<Steps>
+
+1. Initialize the project
+
+    Create a working directory and persistent storage subdirectories:
+
+    ```bash
+    mkdir -p papra/app-data/db papra/app-data/documents
+    cd papra
+    ```
+
+    Save your user and group IDs in a `.env` file so Compose uses the same file ownership for deployment and subsequent maintenance commands:
+
+    ```bash
+    printf 'PAPRA_UID=%s\nPAPRA_GID=%s\n' "$(id -u)" "$(id -g)" > .env
+    ```
+
+2. Generate an auth secret
+
+    Papra requires an `AUTH_SECRET` to run. Generate a secure one using the generator below or the OpenSSL command:
+
+    <Tabs>
+      <Tab label="Key generator">
+        <RandomStringGenerator length={96} type="hexadecimal" />
+      </Tab>
+      <Tab label="OpenSSL command">
+        ```bash
+        openssl rand -hex 48
+        ```
+      </Tab>
+    </Tabs>
+
+    Keep the value handy for the next step. Keep it private and do not commit it to version control.
+
+3. Create the Docker Compose file
+
+    Create a file named `docker-compose.yml` with the following content, replacing `<your-auth-secret>` with the generated value:
+
+    ```yaml
+    services:
+      papra:
+        container_name: papra
+        image: ghcr.io/papra-hq/papra:latest
+        restart: unless-stopped
+        ports:
+          - "1221:1221"
+        environment:
+          AUTH_SECRET: <your-auth-secret>
+          APP_BASE_URL: http://localhost:1221
+        volumes:
+          - ./app-data:/app/app-data
+        user: "${PAPRA_UID}:${PAPRA_GID}"
+    ```
+
+    Set `APP_BASE_URL` to the URL you will use to access Papra, such as `https://papra.example.com` behind a reverse proxy or `http://192.168.1.10:1221` on your local network. The default above is for access from the Docker host itself.
+
+    The `user` setting matches the container's user and group to the host directories you created. If you need the rootful image instead, use `ghcr.io/papra-hq/papra:latest-root` and remove the `user` line. Running as root is not recommended unless required by your setup.
+
+4. Start Papra
+
+    From the directory containing `docker-compose.yml` and `.env`, run:
+
+    ```bash
+    docker compose up -d
+    ```
+
+    This downloads the image, creates the container, and starts Papra. Compose automatically reads the user and group IDs from `.env`.
+
+5. Access Papra
+
+    Open [http://localhost:1221](http://localhost:1221) in your browser, or the URL you configured in `APP_BASE_URL`.
+
+    Your Papra instance is now ready for use! If startup or sign-in fails, see [Troubleshooting](/docs/self-hosting/troubleshooting).
+
+6. Configure your instance
+
+    Check the [configuration reference](https://docs.papra.app/self-hosting/configuration) for more options.
+
+</Steps>
+
+## Maintenance
+
+Run these commands from the directory containing `docker-compose.yml` and `.env`.
+
+### Check logs
+
+```bash
+docker compose logs -f
+```
+
+### Stop the service
+
+```bash
+docker compose down
+```
+
+The bind-mounted `app-data` directory remains on the host when the container is removed.
+
+### Update Papra
+
+Back up your data before updating, then pull the new image and recreate the container:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Keep `app-data`, `.env`, and your configured `AUTH_SECRET` when recreating the container.
