@@ -87,7 +87,11 @@ export const docCategories: DocsCategory[] = [
     sections: [
       {
         titleKey: 'docs.sections.overview',
-        items: [{ docId: 'concepts/introduction' }],
+        items: [
+          { docId: 'concepts/original-document-preservation' },
+          { docId: 'concepts/document-deduplication' },
+          { docId: 'concepts/organization-deletion-purge' },
+        ],
       },
     ],
   },
