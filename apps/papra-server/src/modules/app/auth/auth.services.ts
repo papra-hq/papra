@@ -10,7 +10,7 @@ import { getServerBaseUrl } from '../../config/config.models';
 import { createLogger } from '../../shared/logger/logger';
 import { usersTable } from '../../users/users.table';
 import { createForbiddenEmailDomainError } from './auth.errors';
-import { getTrustedOrigins, isEmailDomainAllowed } from './auth.models';
+import { getOAuthProfileName, getTrustedOrigins, isEmailDomainAllowed } from './auth.models';
 import { accountsTable, sessionsTable, twoFactorTable, verificationsTable } from './auth.tables';
 
 export type Auth = ReturnType<typeof getAuth>['auth'];
@@ -142,6 +142,7 @@ export function getAuth({
                 ...oauthConfig,
                 disableSignUp: !config.auth.isRegistrationEnabled,
                 disableImplicitSignUp: !config.auth.isRegistrationEnabled,
+                mapProfileToUser: (profile) => ({ name: getOAuthProfileName({ profile }) }),
               })),
             }),
           ]

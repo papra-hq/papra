@@ -2,7 +2,12 @@ import type { ApiKey, ApiKeyPermissions } from '../../api-keys/api-keys.types';
 import type { Config } from '../../config/config.types';
 import type { Session } from './auth.types';
 import { describe, expect, test } from 'vitest';
-import { getTrustedOrigins, isAuthenticationValid, isEmailDomainAllowed } from './auth.models';
+import {
+  getOAuthProfileName,
+  getTrustedOrigins,
+  isAuthenticationValid,
+  isEmailDomainAllowed,
+} from './auth.models';
 
 describe('auth models', () => {
   describe('getTrustedOrigins', () => {
@@ -445,6 +450,45 @@ describe('auth models', () => {
           forbiddenEmailDomains,
         }),
       ).to.eql(false);
+    });
+  });
+
+  describe('getOAuthProfileName', () => {
+    test('the name claim of the provider profile is used when present', () => {
+      expect(
+        getOAuthProfileName({
+          profile: { name: 'Jane Doe', preferred_username: 'jane', email: 'jane.doe@example.com' },
+        }),
+      ).to.eql('Jane Doe');
+    });
+
+    test('when the provider does not return a name, the preferred username is used', () => {
+      expect(
+        getOAuthProfileName({
+          profile: { preferred_username: 'jane', email: 'jane.doe@example.com' },
+        }),
+      ).to.eql('jane');
+    });
+
+    test('when the provider returns neither a name nor a preferred username, the email address is used', () => {
+      expect(
+        getOAuthProfileName({
+          profile: { sub: '42', email: 'jane.doe@example.com' },
+        }),
+      ).to.eql('jane.doe@example.com');
+    });
+
+    test('blank and non-string claims are ignored', () => {
+      expect(
+        getOAuthProfileName({
+          profile: { name: '  ', preferred_username: 42, email: 'jane.doe@example.com' },
+        }),
+      ).to.eql('jane.doe@example.com');
+    });
+
+    test('when no claim can be used as a name, no name is returned', () => {
+      expect(getOAuthProfileName({ profile: { sub: '42' } })).to.eql(undefined);
+      expect(getOAuthProfileName({ profile: { sub: '42', email: '  ' } })).to.eql(undefined);
     });
   });
 });

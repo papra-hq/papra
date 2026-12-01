@@ -58,6 +58,8 @@ Each provider configuration supports the following fields:
 - `pkce`: Whether to use PKCE (Proof Key for Code Exchange)
 - `accessType`: Access type for the authorization request
 
+The user name is taken from the `name` claim of the provider. If the provider doesn't return it, Papra falls back to the `preferred_username` claim, then to the email address.
+
 ## Setup
 
 <Steps>

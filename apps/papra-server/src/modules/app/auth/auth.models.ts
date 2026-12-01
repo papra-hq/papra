@@ -4,7 +4,7 @@ import type { Context } from '../server.types';
 import type { Session } from './auth.types';
 import { getClientBaseUrl } from '../../config/config.models';
 import { createError } from '../../shared/errors/errors';
-import { isNil, isNilOrEmptyString, uniq } from '../../shared/utils';
+import { isNil, isNilOrEmptyString, isString, uniq } from '../../shared/utils';
 
 export function getUser({ context }: { context: Context }) {
   const userId = context.get('userId');
@@ -110,4 +110,16 @@ export function isEmailDomainAllowed({
   }
 
   return !allowedEmailDomains?.size || allowedEmailDomains.has(emailDomain);
+}
+
+// Better Auth rejects users without a name, but some OIDC providers don't return the `name` claim
+// (e.g. Synology SSO Server, Stalwart), so we fall back to the preferred username, then to the email address
+export function getOAuthProfileName({
+  profile,
+}: {
+  profile: Record<string, unknown>;
+}): string | undefined {
+  return [profile.name, profile.preferred_username, profile.email]
+    .filter(isString)
+    .find((value) => value.trim().length > 0);
 }
