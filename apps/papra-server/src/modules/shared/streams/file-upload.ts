@@ -68,6 +68,10 @@ export async function getFileStreamFromMultipartForm({
     defParamCharset: 'utf8',
   })
     .on('file', (formFieldname, fileStream, info) => {
+      // Busboy can destroy the file before the caller attaches its pipeline.
+      // A later pipeline still sees the error stored on the destroyed stream.
+      fileStream.on('error', () => {});
+
       if (formFieldname !== fieldName) {
         if (!bb.destroyed) {
           bb.destroy();
@@ -110,7 +114,14 @@ export async function getFileStreamFromMultipartForm({
       );
     });
 
-  Readable.fromWeb(body).pipe(bb);
+  const source = Readable.fromWeb(body);
+  source.on('error', (error) => {
+    // pipe() does not forward source errors. Destroying Busboy also fails its active file stream.
+    if (!bb.destroyed) {
+      bb.destroy(error);
+    }
+  });
+  source.pipe(bb);
 
   return promise;
 }
