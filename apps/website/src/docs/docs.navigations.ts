@@ -85,9 +85,8 @@ export const docCategories: DocsCategory[] = [
       {
         titleKey: 'docs.sections.api-reference',
         items: [
-          {
-            docId: 'api-reference/authentication',
-          },
+          { docId: 'developers/api-authentication' },
+          { docId: 'developers/api-endpoints' },
         ],
       },
       {

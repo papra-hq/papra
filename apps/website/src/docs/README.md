@@ -28,4 +28,4 @@ Content lives in `content/<locale>/`; English is the required source. The landin
 
 Keep existing documents and URLs in place until migration is explicitly undertaken. The initial category introductions establish the structure without migrating `apps/docs`.
 
-The API authentication page remains at `api-reference/authentication` but is listed under Developers. A category rename does not require a URL change.
+The API reference section under Developers contains `developers/api-authentication` and `developers/api-endpoints`.

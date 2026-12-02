@@ -71,29 +71,7 @@ The system will:
 - Conditions: Four name-contains conditions, one each for "Q1", "Q2", "Q3", and "Q4", with the match mode set to **any**
 - Action: Apply "Report" tag
 
-## Using the API
-
-You can also apply tagging rules programmatically using the API. The endpoint enqueues a background task and returns immediately:
-
-```bash
-curl -X POST \
-  -H "Authorization: Bearer YOUR_API_TOKEN" \
-  https://api.papra.app/api/organizations/YOUR_ORG_ID/tagging-rules/RULE_ID/apply
-```
-
-Response (HTTP 202 Accepted):
-```json
-{
-  "taskId": "task_abc123"
-}
-```
-
-Where:
-- `taskId`: The ID of the background task processing your request
-
-> **Note:** The API returns a task ID immediately. The actual processing happens in the background and may take some time depending on the number of documents. The response confirms that the task was queued, not that tagging has finished.
-
 ## Related Resources
 
-- [API Endpoints Documentation](https://docs.papra.app/resources/api-endpoints)
+- [API reference: apply a tagging rule to existing documents](/docs/developers/api-endpoints#apply-a-tagging-rule-to-existing-documents)
 - [CLI reference](/docs/developers/cli)

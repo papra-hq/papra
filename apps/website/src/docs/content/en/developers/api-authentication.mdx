@@ -52,7 +52,7 @@ Set `PAPRA_API_KEY` in your environment to the key you just created. The example
   </Tab>
 </Tabs>
 
-A successful request returns `200 OK` with an `organizations` array. Use the `id` of the destination organization when making requests for its documents or tags.
+A successful request returns `200 OK` with an `organizations` array. See the [Organizations section of the endpoint reference](/docs/developers/api-endpoints#organizations) for an example response and how to use the organization ID.
 
 ## API key permissions
 
@@ -67,4 +67,4 @@ Permissions are independent: granting `documents:create`, for example, doesn't g
 
 Some workflows need more than one permission. For example, the [CLI](/docs/developers/cli) needs `organizations:read` to find the destination and `documents:create` to upload a file. Applying an existing tag to a document needs both `tags:read` and `documents:update`.
 
-See the [API endpoints reference](https://docs.papra.app/resources/api-endpoints) for individual requests and their required permissions.
+For document, tag, and custom property requests and their required permissions, see the [API endpoints reference](/docs/developers/api-endpoints).
