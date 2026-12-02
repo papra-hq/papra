@@ -50,6 +50,9 @@ export const docCategories: DocsCategory[] = [
           {
             docId: 'self-hosting/installation/docker-compose',
           },
+          {
+            docId: 'self-hosting/installation/from-source',
+          },
         ],
       },
       {

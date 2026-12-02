@@ -1,0 +1,128 @@
+---
+title: Install from source
+description: Build the Papra client and server, run them together without Docker, and update your installation.
+---
+
+import Steps from '../../../../components/Steps.astro';
+import Tabs from '../../../../components/Tabs.astro';
+import Tab from '../../../../components/Tab.astro';
+import RandomStringGenerator from '../../../../components/RandomStringGenerator.astro';
+
+Use a source installation if you want to run Papra directly on your host or build a customized version. The server serves both the web interface and the API on the same port.
+
+## Prerequisites
+
+You'll need Git, Node.js, and pnpm. Use the Node.js version in the repository's `.nvmrc` (currently `26.13.1`) and the pnpm version in the root `package.json` (currently `12.4.2`). The commands below assume a Unix-like shell.
+
+## Build and run Papra
+
+<Steps>
+
+1. Clone the repository and install dependencies
+
+    ```bash
+    git clone https://github.com/papra-hq/papra.git
+    cd papra
+    node --version
+    pnpm --version
+    pnpm install --frozen-lockfile
+    ```
+
+2. Build the client, server, and their workspace dependencies
+
+    From the repository root, run:
+
+    ```bash
+    pnpm --filter '@papra/app-client...' --filter '@papra/app-server...' run build
+    mkdir -p apps/papra-server/public
+    cp -R apps/papra-client/dist/. apps/papra-server/public/
+    ```
+
+    The copy puts the built web interface in the directory the server will serve.
+
+3. Generate an authentication secret
+
+    <Tabs>
+      <Tab label="Key generator">
+        <RandomStringGenerator length={64} type="hexadecimal" />
+      </Tab>
+      <Tab label="OpenSSL command">
+        ```bash
+        openssl rand -hex 32
+        ```
+      </Tab>
+    </Tabs>
+
+    Keep this value private. Use the same secret when you restart or update Papra.
+
+4. Configure the instance
+
+    Switch to the server directory:
+
+    ```bash
+    cd apps/papra-server
+    ```
+
+    Create **one** of the following files here. Replace `<your-auth-secret>` with the generated value and keep the file out of version control.
+
+    <Tabs>
+      <Tab label="papra.config.yaml">
+        ```yaml
+        appBaseUrl: http://localhost:1221
+        server:
+          servePublicDir: true
+        auth:
+          secret: "<your-auth-secret>"
+        ```
+      </Tab>
+      <Tab label="papra.config.json">
+        ```json
+        {
+          "$schema": "https://docs.papra.app/papra-config-schema.json",
+          "appBaseUrl": "http://localhost:1221",
+          "server": { "servePublicDir": true },
+          "auth": { "secret": "<your-auth-secret>" }
+        }
+        ```
+      </Tab>
+    </Tabs>
+
+    `server.servePublicDir` is off by default. Enabling it lets the server serve the client files you copied. Set `appBaseUrl` to the URL you'll open in your browser: use `http://localhost:1221` on the same host, or your public URL (for example, `https://papra.example.com`) behind a reverse proxy. See the [configuration reference](https://docs.papra.app/self-hosting/configuration) for other settings.
+
+5. Run the migrations and start the server
+
+    ```bash
+    NODE_ENV=production pnpm start:with-migrations
+    ```
+
+    Open [http://localhost:1221](http://localhost:1221) or the URL you configured. The command keeps running in the foreground.
+
+</Steps>
+
+## Update a source installation
+
+Stop the server (`Ctrl+C` if running in the foreground). Back up your configuration, database, and documents before updating. With the defaults above, the SQLite database (`db.sqlite`) and document directory (`local-documents/`) are both in `apps/papra-server/`.
+
+From the repository root, pull the changes, rebuild, and copy the updated client files:
+
+```bash
+git pull --ff-only origin main
+pnpm install --frozen-lockfile
+pnpm --filter '@papra/app-client...' --filter '@papra/app-server...' run build
+mkdir -p apps/papra-server/public
+cp -R apps/papra-client/dist/. apps/papra-server/public/
+```
+
+Restart from the server directory so Papra uses the same configuration and applies any new database migrations:
+
+```bash
+cd apps/papra-server
+NODE_ENV=production pnpm start:with-migrations
+```
+
+## Troubleshooting
+
+- **The home page returns “API route not found”.** From `apps/papra-server/`, check that `public/index.html` exists and that `server.servePublicDir` is `true`. If the file is missing, repeat the client build and copy step.
+- **The configuration isn't loaded.** By default, Papra looks in its working directory. Start it from `apps/papra-server/` and check the config filename (`papra.config.yaml`, `papra.config.json`, or `papra.config.ts`). If you set `PAPRA_CONFIG_DIR`, check that directory instead. Restart after changing the file.
+
+For sign-in errors or storage permission issues, see [Self-hosting troubleshooting](/docs/self-hosting/troubleshooting).
