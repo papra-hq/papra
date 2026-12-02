@@ -363,6 +363,7 @@ export const translations = {
   'docs.sections.getting-started': 'Getting Started',
   'docs.sections.installation': 'Installation',
   'docs.sections.platforms': 'Platforms',
+  'docs.sections.administration': 'Administration',
   'docs.sections.api-reference': 'API reference',
   'docs.sections.overview': 'Overview',
   'docs.skip-to-content': 'Skip to content',

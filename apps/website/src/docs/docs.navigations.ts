@@ -63,6 +63,10 @@ export const docCategories: DocsCategory[] = [
           },
         ],
       },
+      {
+        titleKey: 'docs.sections.administration',
+        items: [{ docId: 'self-hosting/platform-admin-roles' }],
+      },
     ],
   },
   {
