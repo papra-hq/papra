@@ -90,6 +90,10 @@ export const docCategories: DocsCategory[] = [
           },
         ],
       },
+      {
+        titleKey: 'docs.sections.command-line',
+        items: [{ docId: 'developers/cli' }],
+      },
     ],
   },
   {

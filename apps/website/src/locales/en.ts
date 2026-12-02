@@ -365,6 +365,7 @@ export const translations = {
   'docs.sections.platforms': 'Platforms',
   'docs.sections.administration': 'Administration',
   'docs.sections.api-reference': 'API reference',
+  'docs.sections.command-line': 'Command line',
   'docs.sections.overview': 'Overview',
   'docs.skip-to-content': 'Skip to content',
   'docs.categories-label': 'Documentation categories',
