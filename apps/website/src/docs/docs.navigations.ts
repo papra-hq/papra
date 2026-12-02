@@ -64,6 +64,9 @@ export const docCategories: DocsCategory[] = [
           {
             docId: 'self-hosting/installation/hostinger',
           },
+          {
+            docId: 'self-hosting/installation/nixos',
+          },
         ],
       },
       {
