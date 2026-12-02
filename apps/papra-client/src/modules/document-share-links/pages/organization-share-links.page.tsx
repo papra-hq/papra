@@ -144,11 +144,11 @@ export const OrganizationShareLinksPage: Component = () => {
       {
         id: 'actions',
         header: () => (
-          <div class="text-right">{t('document-share-links.management.table.actions')}</div>
+          <div class="text-end">{t('document-share-links.management.table.actions')}</div>
         ),
         enableSorting: false,
         cell: (data) => (
-          <div class="text-right">
+          <div class="text-end">
             <ShareLinkActions shareLink={data.row.original} />
           </div>
         ),

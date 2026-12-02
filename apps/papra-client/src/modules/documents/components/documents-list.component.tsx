@@ -124,7 +124,7 @@ export const deletedAtColumn: ColumnDef<Document> = {
 export const standardActionsColumn: ColumnDef<Document> = {
   header: () => {
     const { t } = useI18n();
-    return <span class="block text-right">{t('documents.list.table.headers.actions')}</span>;
+    return <span class="block text-end">{t('documents.list.table.headers.actions')}</span>;
   },
   id: 'actions',
   enableSorting: false,
@@ -193,6 +193,7 @@ export const DocumentsPaginatedList: Component<{
                 href={`/organizations/${data.row.original.organizationId}/documents/${data.row.original.id}`}
                 class="font-bold truncate block hover:underline"
                 title={data.row.original.name}
+                dir="auto"
               >
                 {getDocumentNameWithoutExtension({
                   name: data.row.original.name,
@@ -200,12 +201,14 @@ export const DocumentsPaginatedList: Component<{
               </A>
 
               <div class="text-xs text-muted-foreground lh-tight">
-                {[
-                  formatBytes({ bytes: data.row.original.originalSize, base: 1000 }),
-                  getDocumentNameExtension({ name: data.row.original.name }),
-                ]
-                  .filter(Boolean)
-                  .join(' - ')}{' '}
+                <bdi>
+                  {[
+                    formatBytes({ bytes: data.row.original.originalSize, base: 1000 }),
+                    getDocumentNameExtension({ name: data.row.original.name }),
+                  ]
+                    .filter(Boolean)
+                    .join(' - ')}
+                </bdi>{' '}
                 - <RelativeTime date={data.row.original.createdAt} />
               </div>
             </div>
@@ -340,7 +343,7 @@ export const DocumentsPaginatedList: Component<{
                   onClick={() => table.setPageIndex(0)}
                   disabled={!table.getCanPreviousPage()}
                 >
-                  <div class="size-4 i-tabler-chevrons-left" />
+                  <div class="size-4 i-tabler-chevrons-left rtl:-scale-x-100" />
                 </Button>
                 <Button
                   aria-label={t('common.tables.previous-page')}
@@ -350,7 +353,7 @@ export const DocumentsPaginatedList: Component<{
                   onClick={() => table.previousPage()}
                   disabled={!table.getCanPreviousPage()}
                 >
-                  <div class="size-4 i-tabler-chevron-left" />
+                  <div class="size-4 i-tabler-chevron-left rtl:-scale-x-100" />
                 </Button>
                 <Button
                   aria-label={t('common.tables.next-page')}
@@ -360,7 +363,7 @@ export const DocumentsPaginatedList: Component<{
                   onClick={() => table.nextPage()}
                   disabled={!table.getCanNextPage()}
                 >
-                  <div class="size-4 i-tabler-chevron-right" />
+                  <div class="size-4 i-tabler-chevron-right rtl:-scale-x-100" />
                 </Button>
                 <Button
                   aria-label={t('common.tables.last-page')}
@@ -370,7 +373,7 @@ export const DocumentsPaginatedList: Component<{
                   onClick={() => table.setPageIndex(table.getPageCount() - 1)}
                   disabled={!table.getCanNextPage()}
                 >
-                  <div class="size-4 i-tabler-chevrons-right" />
+                  <div class="size-4 i-tabler-chevrons-right rtl:-scale-x-100" />
                 </Button>
               </div>
             </div>

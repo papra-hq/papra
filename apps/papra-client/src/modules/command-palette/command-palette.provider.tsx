@@ -212,7 +212,7 @@ export const CommandPaletteProvider: ParentComponent = (props) => {
                         onSelect={() => onCommandSelect(item)}
                         forceMount={item.forceMatch ?? false}
                       >
-                        <span class={cn('mr-2 ml-2 size-4 text-primary', item.icon)} />
+                        <span class={cn('me-2 ms-2 size-4 text-primary', item.icon)} />
                         <span>{item.label}</span>
                       </CommandItem>
                     )}

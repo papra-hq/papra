@@ -91,7 +91,7 @@ const TextPropertyEditor: Component<{
       <PopoverTrigger
         as={Button}
         variant="ghost"
-        class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-left"
+        class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-start"
         disabled={props.isPending}
       >
         <Show
@@ -165,7 +165,7 @@ const NumberPropertyEditor: Component<{
       <PopoverTrigger
         as={Button}
         variant="ghost"
-        class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-left"
+        class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-start"
         disabled={props.isPending}
       >
         <Show
@@ -219,7 +219,7 @@ const DatePropertyEditor: Component<{
       <PopoverTrigger
         as={Button}
         variant="ghost"
-        class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-left"
+        class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-start"
         disabled={props.isPending}
       >
         <Show
@@ -241,7 +241,7 @@ const DatePropertyEditor: Component<{
                 <CalendarMonthYearHeader />
                 <CalendarGrid />
               </div>
-              <div class="flex flex-col gap-1 min-w-28 ml-2 border-l pl-2">
+              <div class="flex flex-col gap-1 min-w-28 ms-2 border-s ps-2">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -249,7 +249,7 @@ const DatePropertyEditor: Component<{
                   onClick={() => handleSave(new Date())}
                   disabled={props.isPending}
                 >
-                  <div class="i-tabler-calendar-event size-4 mr-2 text-muted-foreground" />
+                  <div class="i-tabler-calendar-event size-4 me-2 text-muted-foreground" />
                   {t('documents.info.today')}
                 </Button>
                 <Button
@@ -259,7 +259,7 @@ const DatePropertyEditor: Component<{
                   onClick={() => handleSave(null)}
                   disabled={props.isPending}
                 >
-                  <div class="i-tabler-x size-4 mr-2 text-muted-foreground" />
+                  <div class="i-tabler-x size-4 me-2 text-muted-foreground" />
                   {t('documents.custom-properties.clear')}
                 </Button>
               </div>
@@ -313,7 +313,7 @@ const SelectPropertyEditor: Component<{
       <PopoverTrigger
         as={Button}
         variant="ghost"
-        class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-left"
+        class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-start"
         disabled={props.isPending}
       >
         <Show
@@ -333,7 +333,7 @@ const SelectPropertyEditor: Component<{
             {(option) => (
               <button
                 type="button"
-                class={`flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-left w-full${props.value?.optionId === option.id ? ' bg-accent' : ''}`}
+                class={`flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-start w-full${props.value?.optionId === option.id ? ' bg-accent' : ''}`}
                 onClick={() => handleSelect(option.id)}
               >
                 {option.name}
@@ -344,7 +344,7 @@ const SelectPropertyEditor: Component<{
             <Separator class="my-1" />
             <button
               type="button"
-              class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-left w-full text-muted-foreground"
+              class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-start w-full text-muted-foreground"
               onClick={handleClear}
             >
               <div class="i-tabler-x size-4" />
@@ -390,7 +390,7 @@ const MultiSelectPropertyEditor: Component<{
       <PopoverTrigger
         as={Button}
         variant="ghost"
-        class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-left"
+        class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-start"
         disabled={props.isPending}
       >
         <Show
@@ -412,7 +412,7 @@ const MultiSelectPropertyEditor: Component<{
               return (
                 <button
                   type="button"
-                  class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-left w-full"
+                  class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-start w-full"
                   onClick={() => toggleOption(option.id)}
                 >
                   <div
@@ -431,7 +431,7 @@ const MultiSelectPropertyEditor: Component<{
             <Separator class="my-1" />
             <button
               type="button"
-              class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-left w-full text-muted-foreground"
+              class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-start w-full text-muted-foreground"
               onClick={handleClear}
             >
               <div class="i-tabler-x size-4" />
@@ -488,7 +488,7 @@ const UserRelationPropertyEditor: Component<{
         <PopoverTrigger
           as={Button}
           variant="ghost"
-          class="flex items-center gap-1 group bg-transparent! p-0 h-auto text-left w-fit"
+          class="flex items-center gap-1 group bg-transparent! p-0 h-auto text-start w-fit"
           disabled={props.isPending}
         >
           <Show
@@ -515,7 +515,7 @@ const UserRelationPropertyEditor: Component<{
                 return (
                   <button
                     type="button"
-                    class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-left w-full"
+                    class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-start w-full"
                     onClick={() => toggleUser(userId)}
                   >
                     <div
@@ -541,7 +541,7 @@ const UserRelationPropertyEditor: Component<{
               <Separator class="my-1" />
               <button
                 type="button"
-                class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-left w-full text-muted-foreground"
+                class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-start w-full text-muted-foreground"
                 onClick={handleClear}
               >
                 <div class="i-tabler-x size-4" />
@@ -630,7 +630,7 @@ const DocumentRelationPropertyEditor: Component<{
         <PopoverTrigger
           as={Button}
           variant="ghost"
-          class="flex items-center gap-1 group bg-transparent! p-0 h-auto text-left w-fit"
+          class="flex items-center gap-1 group bg-transparent! p-0 h-auto text-start w-fit"
           disabled={props.isPending}
         >
           <Show
@@ -671,7 +671,7 @@ const DocumentRelationPropertyEditor: Component<{
                     {(doc) => (
                       <button
                         type="button"
-                        class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-left w-full"
+                        class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-start w-full"
                         onClick={() => toggleDocument(doc.documentId)}
                       >
                         <div class="size-4 rounded border flex-shrink-0 flex items-center justify-center bg-primary border-primary">
@@ -698,7 +698,7 @@ const DocumentRelationPropertyEditor: Component<{
                     return (
                       <button
                         type="button"
-                        class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-left w-full"
+                        class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-start w-full"
                         onClick={() => toggleDocument(doc.id)}
                       >
                         <div
@@ -719,7 +719,7 @@ const DocumentRelationPropertyEditor: Component<{
               <Separator class="my-1" />
               <button
                 type="button"
-                class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-left w-full text-muted-foreground"
+                class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors text-start w-full text-muted-foreground"
                 onClick={handleClear}
               >
                 <div class="i-tabler-x size-4" />
@@ -863,13 +863,13 @@ export const DocumentCustomPropertiesPanel: Component<{
         <For each={definitions()}>
           {(definition) => (
             <>
-              <div class="py-1 pr-2 text-sm text-muted-foreground flex items-start">
+              <div class="py-1 pe-2 text-sm text-muted-foreground flex items-start">
                 <div class="flex items-center gap-2 whitespace-nowrap">
                   <div class="i-tabler-tag size-4" />
                   {definition.name}
                 </div>
               </div>
-              <div class="py-1 pl-2 text-sm">
+              <div class="py-1 ps-2 text-sm">
                 <PropertyValueEditor
                   definition={definition}
                   rawValue={getPropertyValue(definition.key)}

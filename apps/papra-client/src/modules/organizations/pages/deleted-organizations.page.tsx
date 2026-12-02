@@ -55,9 +55,9 @@ export const DeletedOrganizationsPage: Component = () => {
         variant="ghost"
         as={A}
         href="/organizations"
-        class="text-muted-foreground gap-2 ml--4"
+        class="text-muted-foreground gap-2 ms--4"
       >
-        <div class="i-tabler-arrow-left size-5" />
+        <div class="i-tabler-arrow-left size-5 rtl:-scale-x-100" />
         {t('organizations.list.back')}
       </Button>
 
@@ -85,7 +85,7 @@ export const DeletedOrganizationsPage: Component = () => {
                 class="mt-2 hover:(bg-primary text-primary-foreground) transition-colors"
                 size="sm"
               >
-                <div class="i-tabler-arrow-left size-4 mr-2" />
+                <div class="i-tabler-arrow-left size-4 me-2 rtl:-scale-x-100" />
                 {t('organizations.list.back')}
               </Button>
             </div>
@@ -131,7 +131,7 @@ export const DeletedOrganizationsPage: Component = () => {
                       variant="outline"
                       size="sm"
                     >
-                      <div class="i-tabler-restore size-4 mr-2" />
+                      <div class="i-tabler-restore size-4 me-2" />
                       {t('organizations.list.deleted.restore')}
                     </Button>
                   </div>

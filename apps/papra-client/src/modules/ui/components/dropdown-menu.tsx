@@ -62,7 +62,7 @@ export function DropdownMenuItem<T extends ValidComponent = 'div'>(
     <DropdownMenuPrimitive.Item
       class={cn(
         'relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:(bg-accent text-accent-foreground) data-[disabled]:(pointer-events-none opacity-50)',
-        local.inset && 'pl-8',
+        local.inset && 'ps-8',
         local.class,
       )}
       {...rest}
@@ -128,7 +128,7 @@ export function DropdownMenuSeparator<T extends ValidComponent = 'hr'>(
 export function DropdownMenuShortcut(props: ComponentProps<'span'>) {
   const [local, rest] = splitProps(props, ['class']);
 
-  return <span class={cn('ml-auto text-xs tracking-widest opacity-60', local.class)} {...rest} />;
+  return <span class={cn('ms-auto text-xs tracking-widest opacity-60', local.class)} {...rest} />;
 }
 
 type dropdownMenuSubTriggerProps<T extends ValidComponent = 'div'> = ParentProps<
@@ -154,7 +154,7 @@ export function DropdownMenuSubTrigger<T extends ValidComponent = 'div'>(
         width="1em"
         height="1em"
         viewBox="0 0 24 24"
-        class="ml-auto h-4 w-4"
+        class="ms-auto h-4 w-4"
       >
         <path
           fill="none"
@@ -205,12 +205,12 @@ export function DropdownMenuCheckboxItem<T extends ValidComponent = 'div'>(
   return (
     <DropdownMenuPrimitive.CheckboxItem
       class={cn(
-        'relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:(bg-accent text-accent-foreground) data-[disabled]:(pointer-events-none opacity-50)',
+        'relative flex cursor-default select-none items-center rounded-sm py-1.5 ps-8 pe-2 text-sm outline-none transition-colors focus:(bg-accent text-accent-foreground) data-[disabled]:(pointer-events-none opacity-50)',
         local.class,
       )}
       {...rest}
     >
-      <DropdownMenuPrimitive.ItemIndicator class="absolute left-2 inline-flex h-4 w-4 items-center justify-center">
+      <DropdownMenuPrimitive.ItemIndicator class="absolute start-2 inline-flex h-4 w-4 items-center justify-center">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4">
           <path
             fill="none"
@@ -242,12 +242,12 @@ export function DropdownMenuRadioItem<T extends ValidComponent = 'div'>(
   return (
     <DropdownMenuPrimitive.RadioItem
       class={cn(
-        'relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:(bg-accent text-accent-foreground) data-[disabled]:(pointer-events-none opacity-50)',
+        'relative flex cursor-default select-none items-center rounded-sm py-1.5 ps-8 pe-2 text-sm outline-none transition-colors focus:(bg-accent text-accent-foreground) data-[disabled]:(pointer-events-none opacity-50)',
         local.class,
       )}
       {...rest}
     >
-      <DropdownMenuPrimitive.ItemIndicator class="absolute left-2 inline-flex h-4 w-4 items-center justify-center">
+      <DropdownMenuPrimitive.ItemIndicator class="absolute start-2 inline-flex h-4 w-4 items-center justify-center">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-2 w-2">
           <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
             <path d="M0 0h24v24H0z" />

@@ -128,16 +128,18 @@ const SharedDocumentCard: Component<{
           <div class={cn(getDocumentIcon({ document: props.document }), 'size-7 text-primary')} />
         </div>
 
-        <div class="text-center md:text-left">
-          <h1 class="text-xl font-semibold break-all">{props.document.name}</h1>
+        <div class="text-center md:text-start">
+          <h1 class="text-xl font-semibold break-all" dir="auto">
+            {props.document.name}
+          </h1>
           <p class="text-sm text-muted-foreground">
-            {formatBytes({ bytes: props.document.size, base: 1000 })}
+            <bdi>{formatBytes({ bytes: props.document.size, base: 1000 })}</bdi>
           </p>
         </div>
 
-        <div class="md:ml-auto">
+        <div class="md:ms-auto">
           <Button onClick={() => downloadMutation.mutate()} isLoading={downloadMutation.isPending}>
-            <div class="i-tabler-download size-4 mr-2" />
+            <div class="i-tabler-download size-4 me-2" />
             {t('document-share-links.public.download')}
           </Button>
         </div>

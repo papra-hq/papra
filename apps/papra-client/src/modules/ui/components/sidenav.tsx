@@ -34,7 +34,7 @@ const MenuItemButton: Component<SideNavMenuItem> = (props) => {
     >
       <div class={cn(props.icon, 'size-5 text-muted-foreground opacity-50 flex-shrink-0')} />
       <div class="truncate">{props.label}</div>
-      {props.badge && <div class="ml-auto">{props.badge}</div>}
+      {props.badge && <div class="ms-auto">{props.badge}</div>}
     </Button>
   );
 };
@@ -56,7 +56,7 @@ export const SideNav: Component<{
             {(section) => (
               <div class="mt-4 px-4">
                 {section.label && (
-                  <div class="flex items-center justify-between pl-3 mb-2">
+                  <div class="flex items-center justify-between ps-3 mb-2">
                     <div class="text-xs font-medium text-muted-foreground/70 uppercase tracking-wider">
                       {section.label}
                     </div>

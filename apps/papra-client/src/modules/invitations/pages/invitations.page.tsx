@@ -71,7 +71,7 @@ export const InvitationsPage: Component = () => {
         cell: (data) => <RelativeTime date={data.getValue()} />,
       },
       {
-        header: () => <div class="text-right">{t('invitations.list.headers.actions')}</div>,
+        header: () => <div class="text-end">{t('invitations.list.headers.actions')}</div>,
         id: 'actions',
         cell: (data) => (
           <div class="flex items-center justify-end gap-2">

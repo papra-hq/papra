@@ -60,6 +60,7 @@ export const DocumentContentEditionPanel: Component<{ document: Document }> = (p
       <TextFieldRoot>
         <TextArea
           value={isEditing() ? getContent() : props.document.content}
+          dir="auto"
           onInput={(e) => setContent(e.currentTarget.value)}
           class={cn('font-mono placeholder:italic max-h-500px', {
             'bg-muted text-muted-foreground': !isEditing(),
@@ -79,7 +80,7 @@ export const DocumentContentEditionPanel: Component<{ document: Document }> = (p
             onClick={async () => reprocess({ document: props.document })}
             isLoading={getIsReprocessing()}
           >
-            <div class="i-tabler-refresh size-4 mr-2" />
+            <div class="i-tabler-refresh size-4 me-2" />
             {t('documents.reprocess.action')}
           </Button>
         </Show>
@@ -87,7 +88,7 @@ export const DocumentContentEditionPanel: Component<{ document: Document }> = (p
           when={isEditing()}
           fallback={
             <Button variant="outline" onClick={handleEdit} disabled={getIsReprocessing()}>
-              <div class="i-tabler-edit size-4 mr-2" />
+              <div class="i-tabler-edit size-4 me-2" />
               {t('documents.actions.edit')}
             </Button>
           }

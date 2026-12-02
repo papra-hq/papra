@@ -151,7 +151,7 @@ export const PdfViewer: Component<{ url: string }> = (props) => {
         </div>
 
         <div
-          class="w-3 ml--1.5 shrink-0 cursor-col-resize"
+          class="w-3 ms--1.5 shrink-0 cursor-col-resize"
           style={{ display: isSidebarOpen() ? undefined : 'none' }}
           onPointerDown={onResizeHandlePointerDown}
         />

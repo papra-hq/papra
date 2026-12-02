@@ -325,7 +325,7 @@ export const TaggingRuleForm: Component<{
               <CreateTagModal organizationId={props.organizationId}>
                 {(props) => (
                   <Button variant="outline" {...props}>
-                    <div class="i-tabler-plus size-4 mr-2" />
+                    <div class="i-tabler-plus size-4 me-2" />
                     {t('tagging-rules.form.tags.add-tag')}
                   </Button>
                 )}

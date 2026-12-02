@@ -40,14 +40,14 @@ const OTPFieldSlot: Component<ComponentProps<'div'> & { index: number }> = (prop
   return (
     <div
       class={cn(
-        'group relative flex size-10 items-center justify-center border-y border-r border-input text-sm first:rounded-l-md first:border-l last:rounded-r-md',
+        'group relative flex size-10 items-center justify-center border-y border-e border-input text-sm first:rounded-s-md first:border-s last:rounded-e-md',
         local.class,
       )}
       {...others}
     >
       <div
         class={cn(
-          'absolute inset-0 z-10 transition-all group-first:rounded-l-md group-last:rounded-r-md',
+          'absolute inset-0 z-10 transition-all group-first:rounded-s-md group-last:rounded-e-md',
           context.activeSlots().includes(local.index) && 'ring-2 ring-ring ring-offset-background',
         )}
       />

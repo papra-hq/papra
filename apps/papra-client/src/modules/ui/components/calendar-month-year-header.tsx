@@ -22,7 +22,7 @@ export function CalendarMonthYearHeader() {
   return (
     <div class="flex items-center justify-between">
       <CalendarNav action="prev-month">
-        <div class="i-tabler-chevron-left size-4" />
+        <div class="i-tabler-chevron-left size-4 rtl:-scale-x-100" />
       </CalendarNav>
 
       <div class="flex items-center">
@@ -70,7 +70,7 @@ export function CalendarMonthYearHeader() {
       </div>
 
       <CalendarNav action="next-month">
-        <div class="i-tabler-chevron-right size-4" />
+        <div class="i-tabler-chevron-right size-4 rtl:-scale-x-100" />
       </CalendarNav>
     </div>
   );

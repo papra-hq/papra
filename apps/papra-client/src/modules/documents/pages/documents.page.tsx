@@ -286,7 +286,7 @@ export const DocumentsPage: Component = () => {
                     placeholder={t('documents.list.search.placeholder')}
                     value={getSearchQuery()}
                     onInput={(e) => setSearchQuery(e.currentTarget.value)}
-                    class="pr-9"
+                    class="pe-9"
                     autofocus
                   />
                 </TextFieldRoot>
@@ -295,7 +295,7 @@ export const DocumentsPage: Component = () => {
                   <Button
                     variant="ghost"
                     size="icon"
-                    class="size-6 ml--8"
+                    class="size-6 ms--8"
                     disabled={documentsQuery.isFetching}
                     onClick={() => setSearchQuery('')}
                     aria-label={documentsQuery.isFetching ? 'Loading' : 'Clear search'}
@@ -321,7 +321,7 @@ export const DocumentsPage: Component = () => {
                       title={t('document-views.save-as-view')}
                       {...triggerProps}
                     >
-                      <div class="i-tabler-layout-list size-4 mr-1.5" />
+                      <div class="i-tabler-layout-list size-4 me-1.5" />
                       {t('document-views.save-as-view')}
                     </Button>
                   )}
@@ -329,7 +329,7 @@ export const DocumentsPage: Component = () => {
               </Show>
             </div>
 
-            <div class="mb-4 mt-2 ml-2 min-h-8 flex items-center">
+            <div class="mb-4 mt-2 ms-2 min-h-8 flex items-center">
               <Show
                 when={showToolbar()}
                 fallback={
@@ -388,14 +388,14 @@ export const DocumentsPage: Component = () => {
                     </Button>
                   </Show>
 
-                  <div class="flex items-center gap-2 ml-auto">
+                  <div class="flex items-center gap-2 ms-auto">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setTagDialogOpen(true)}
                       disabled={tagMutation.isPending || trashMutation.isPending}
                     >
-                      <div class="i-tabler-tag size-4 mr-2" />
+                      <div class="i-tabler-tag size-4 me-2" />
                       {t('documents.list.batch.tag-action')}
                     </Button>
 
@@ -407,7 +407,7 @@ export const DocumentsPage: Component = () => {
                       disabled={tagMutation.isPending}
                       class="text-red-500 hover:text-red-600"
                     >
-                      <div class="i-tabler-trash size-4 mr-2" />
+                      <div class="i-tabler-trash size-4 me-2" />
                       {t('documents.list.batch.trash-action')}
                     </Button>
 

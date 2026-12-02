@@ -142,7 +142,7 @@ export const GrantPlanEntitlementDialog: Component<{
           <Show when={getIsExpirationEnabled()}>
             <Popover>
               <PopoverTrigger as={Button} variant="outline" class="self-start">
-                <div class="i-tabler-calendar size-4 mr-2" />
+                <div class="i-tabler-calendar size-4 me-2" />
                 <Show
                   when={getExpirationDate()}
                   fallback={t('admin.user-detail.plan-entitlements.grant.expiration.pick-date')}

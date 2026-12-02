@@ -179,8 +179,8 @@ export const DocumentUploadProvider: ParentComponent<{ organizationId: string }>
 
       <Portal>
         <Show when={getState() !== 'closed'}>
-          <div class="fixed bottom-0 right-0 sm:right-20px w-full sm:w-400px bg-card border-l border-t border-r sm:rounded-t-xl shadow-lg">
-            <div class="flex items-center gap-1 pl-6 pr-4 py-3 border-b">
+          <div class="fixed bottom-0 end-0 sm:end-20px w-full sm:w-400px bg-card border-s border-t border-e sm:rounded-t-xl shadow-lg">
+            <div class="flex items-center gap-1 ps-6 pe-4 py-3 border-b">
               <h2 class="text-base font-bold flex-1">{getTitle()}</h2>
 
               <Button
@@ -215,7 +215,7 @@ export const DocumentUploadProvider: ParentComponent<{ organizationId: string }>
 
                           <div class="flex-none">
                             <div class="i-tabler-circle-check text-primary size-5.5 group-hover:hidden" />
-                            <div class="i-tabler-arrow-right text-muted-foreground size-5.5 hidden group-hover:block" />
+                            <div class="i-tabler-arrow-right text-muted-foreground size-5.5 hidden group-hover:block rtl:-scale-x-100" />
                           </div>
                         </A>
                       </Match>

@@ -233,7 +233,7 @@ const BackupCodesDialog: Component<{
                 })
               }
             >
-              <div class="i-tabler-download size-4 mr-2" />
+              <div class="i-tabler-download size-4 me-2" />
               {t('user.settings.two-factor.backup-codes-dialog.download')}
             </Button>
           </div>

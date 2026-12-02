@@ -115,7 +115,7 @@ export const AdminUserDetailPage: Component = () => {
     <div class="p-6 max-w-screen-lg mx-auto mt-4">
       <div class="mb-6">
         <Button as={A} href="/admin/users" variant="ghost" size="sm" class="mb-4">
-          <div class="i-tabler-arrow-left size-4 mr-2" />
+          <div class="i-tabler-arrow-left size-4 me-2 rtl:-scale-x-100" />
           {t('admin.user-detail.back')}
         </Button>
 
@@ -315,7 +315,7 @@ export const AdminUserDetailPage: Component = () => {
                       )}
                       onClick={() => setIsGrantDialogOpen(true)}
                     >
-                      <div class="i-tabler-plus size-4 mr-2" />
+                      <div class="i-tabler-plus size-4 me-2" />
                       {t('admin.user-detail.plan-entitlements.grant.button')}
                     </Button>
                   </CardHeader>
@@ -391,7 +391,7 @@ export const AdminUserDetailPage: Component = () => {
                                       )}
                                     </Show>
                                   </TableCell>
-                                  <TableCell class="text-right">
+                                  <TableCell class="text-end">
                                     <Button
                                       size="sm"
                                       variant="ghost"

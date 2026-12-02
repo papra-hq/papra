@@ -50,7 +50,7 @@ export const TagPickerItemTag: Component<TagPickerItemTagProps> = (props) => {
       onClick={handleRowClick}
     >
       <div
-        class="flex items-center justify-center h-full pl-2 py-2"
+        class="flex items-center justify-center h-full ps-2 py-2"
         onClick={handleCheckboxAreaClick}
       >
         <Checkbox
@@ -82,7 +82,7 @@ export const TagPickerItemCreateNewTag: Component<{
 
   return (
     <TagPickerItem selected={false} highlighted={props.highlighted} onClick={props.onClick}>
-      <div class="flex items-center gap-2 pl-2 py-2 text-muted-foreground">
+      <div class="flex items-center gap-2 ps-2 py-2 text-muted-foreground">
         <div class="i-tabler-plus size-4" />
         <span class="text-sm">
           {props.name

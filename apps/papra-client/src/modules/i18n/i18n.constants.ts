@@ -17,4 +17,12 @@ export const locales = [
   { key: 'sk', name: 'Slovenčina' },
   { key: 'hu', name: 'Magyar' },
   { key: 'ko', name: '한국어' },
+  { key: 'ar', name: 'العربية' },
 ] as const;
+
+export const rtlLanguages: string[] = ['ar'];
+
+// Locales whose default Intl numbering system differs from the Western digits used elsewhere in the app
+export const intlLocaleOverrides: Record<string, string> = {
+  ar: 'ar-u-nu-latn',
+};

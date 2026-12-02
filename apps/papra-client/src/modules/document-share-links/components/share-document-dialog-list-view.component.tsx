@@ -33,7 +33,7 @@ export const ShareDocumentDialogListView: Component<{
 
       <DialogFooter>
         <Button onClick={props.onCreateNew}>
-          <div class="i-tabler-plus size-4 mr-2" />
+          <div class="i-tabler-plus size-4 me-2" />
           {t('document-share-links.list.create-new')}
         </Button>
       </DialogFooter>
