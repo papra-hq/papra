@@ -5,4 +5,5 @@ export const documentsFtsTable = sqliteTable('documents_fts', {
   organizationId: text('organization_id').notNull(),
   name: text('name').notNull(),
   content: text('content').notNull(),
+  notes: text('notes').notNull(),
 });

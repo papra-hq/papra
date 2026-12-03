@@ -115,7 +115,11 @@ export function handleTextExpression({
   const { queryString } = formatFts5QueryValue({
     value,
     organizationId,
-    matchingColumns: [documentsFtsTable.name.name, documentsFtsTable.content.name],
+    matchingColumns: [
+      documentsFtsTable.name.name,
+      documentsFtsTable.content.name,
+      documentsFtsTable.notes.name,
+    ],
   });
 
   return {

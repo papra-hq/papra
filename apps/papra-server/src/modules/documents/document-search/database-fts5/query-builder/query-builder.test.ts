@@ -404,7 +404,7 @@ describe('query-builder', async () => {
 
       expect(stringifySqlQuery(sqlQuery)).to.eql({
         query: `"documents"."id" in (select distinct "document_id" from "documents_fts" where "documents_fts" = ?)`,
-        params: ['organization_id:"org_1" {name content}:"budget report"*'],
+        params: ['organization_id:"org_1" {name content notes}:"budget report"*'],
       });
     });
 
@@ -419,7 +419,7 @@ describe('query-builder', async () => {
 
       expect(stringifySqlQuery(sqlQuery)).to.eql({
         query: `"documents"."id" in (select distinct "document_id" from "documents_fts" where "documents_fts" = ?)`,
-        params: ['organization_id:"org_1" {name content}:"Q3 (final)"*'],
+        params: ['organization_id:"org_1" {name content notes}:"Q3 (final)"*'],
       });
     });
   });
@@ -444,7 +444,7 @@ describe('query-builder', async () => {
       expect(stringifySqlQuery(sqlQuery)).to.eql({
         query: `("documents"."id" in (select distinct "document_id" from "documents_fts" where "documents_fts" = ?) and "documents"."id" in (select distinct "document_id" from "documents_fts" where "documents_fts" = ?))`,
         params: [
-          'organization_id:"org_1" {name content}:"invoice"*',
+          'organization_id:"org_1" {name content notes}:"invoice"*',
           'organization_id:"org_1" name:"Q3"*',
         ],
       });
@@ -502,8 +502,8 @@ describe('query-builder', async () => {
       expect(stringifySqlQuery(sqlQuery)).to.eql({
         query: `("documents"."id" in (select distinct "document_id" from "documents_fts" where "documents_fts" = ?) or "documents"."id" in (select distinct "document_id" from "documents_fts" where "documents_fts" = ?))`,
         params: [
-          'organization_id:"org_1" {name content}:"invoice"*',
-          'organization_id:"org_1" {name content}:"receipt"*',
+          'organization_id:"org_1" {name content notes}:"invoice"*',
+          'organization_id:"org_1" {name content notes}:"receipt"*',
         ],
       });
     });
@@ -556,7 +556,7 @@ describe('query-builder', async () => {
 
       expect(stringifySqlQuery(sqlQuery)).to.eql({
         query: `not "documents"."id" in (select distinct "document_id" from "documents_fts" where "documents_fts" = ?)`,
-        params: ['organization_id:"org_1" {name content}:"spam"*'],
+        params: ['organization_id:"org_1" {name content notes}:"spam"*'],
       });
     });
 

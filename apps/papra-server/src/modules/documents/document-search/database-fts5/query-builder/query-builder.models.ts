@@ -8,7 +8,11 @@ import { buildFts5ColumnMatchTerm } from '../database-fts5.models';
 export function formatFts5QueryValue({
   value,
   organizationId,
-  matchingColumns = [documentsFtsTable.name.name, documentsFtsTable.content.name],
+  matchingColumns = [
+    documentsFtsTable.name.name,
+    documentsFtsTable.content.name,
+    documentsFtsTable.notes.name,
+  ],
 }: {
   value: string;
   organizationId: string;
