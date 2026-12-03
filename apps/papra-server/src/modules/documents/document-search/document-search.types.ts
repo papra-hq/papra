@@ -5,6 +5,7 @@ export type DocumentSearchableData = {
   id: string;
   name: string;
   content: string;
+  notes?: string | null;
   isDeleted: boolean;
   organizationId: string;
 };

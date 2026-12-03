@@ -18,7 +18,7 @@ describe('database-fts5 repository models', () => {
       expect(issues).to.eql([]);
       expect(stringifySqlQuery(searchWhereClause)).to.eql({
         query: `("documents"."organization_id" = ? and "documents"."is_deleted" = ? and "documents"."id" in (select distinct "document_id" from "documents_fts" where "documents_fts" = ?))`,
-        params: ['org_1', 0, 'organization_id:"org_1" {name content}:"foo"*'],
+        params: ['org_1', 0, 'organization_id:"org_1" {name content notes}:"foo"*'],
       });
     });
 
@@ -40,7 +40,7 @@ describe('database-fts5 repository models', () => {
           'important',
           'org_1',
           'urgent',
-          'organization_id:"org_1" {name content}:"confidential"*',
+          'organization_id:"org_1" {name content notes}:"confidential"*',
         ],
       });
     });
