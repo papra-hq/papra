@@ -381,9 +381,8 @@ export const DocumentPage: Component = () => {
                     <h1
                       class="text-xl font-semibold lh-tight min-w-0 break-all"
                       title={getDocument().name}
-                      dir="auto"
                     >
-                      {getDocument().name}
+                      <bdi>{getDocument().name}</bdi>
                     </h1>
 
                     <div class="i-tabler-pencil size-4 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0" />

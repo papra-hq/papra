@@ -367,9 +367,9 @@ const MultiSelectPropertyEditor: Component<{
   const [open, setOpen] = createSignal(false);
 
   const selectedIds = createMemo(() => (props.value ?? []).map((v) => v.optionId));
-  const displayText = createMemo(() => {
+  const selectedNames = createMemo(() => {
     const selected = props.value ?? [];
-    return selected.length === 0 ? null : selected.map((v) => v.name ?? v.optionId).join(', ');
+    return selected.length === 0 ? null : selected.map((v) => v.name ?? v.optionId);
   });
 
   const toggleOption = (optionId: string) => {
@@ -394,13 +394,24 @@ const MultiSelectPropertyEditor: Component<{
         disabled={props.isPending}
       >
         <Show
-          when={displayText()}
+          when={selectedNames()}
           keyed
           fallback={
             <span class="text-muted-foreground">{t('documents.custom-properties.no-value')}</span>
           }
         >
-          {(text) => <span class="max-w-40 truncate">{text}</span>}
+          {(names) => (
+            <span class="max-w-40 truncate">
+              <For each={names}>
+                {(name, index) => (
+                  <>
+                    {index() > 0 && ', '}
+                    <bdi>{name}</bdi>
+                  </>
+                )}
+              </For>
+            </span>
+          )}
         </Show>
         <div class="i-tabler-pencil size-4 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0" />
       </PopoverTrigger>
@@ -483,8 +494,8 @@ const UserRelationPropertyEditor: Component<{
         <Show when={props.value.length > 0}>
           <For each={props.value}>
             {(user) => (
-              <span class="text-sm truncate" dir="auto">
-                {user.name ?? user.email}
+              <span class="text-sm truncate">
+                <bdi>{user.name ?? user.email}</bdi>
               </span>
             )}
           </For>
@@ -530,8 +541,8 @@ const UserRelationPropertyEditor: Component<{
                       </Show>
                     </div>
                     <div class="flex flex-col min-w-0">
-                      <span class="truncate" dir="auto">
-                        {displayName}
+                      <span class="truncate">
+                        <bdi>{displayName}</bdi>
                       </span>
                       <Show when={member.user?.name}>
                         <span class="text-xs text-muted-foreground truncate">
@@ -683,8 +694,8 @@ const DocumentRelationPropertyEditor: Component<{
                         <div class="size-4 rounded border flex-shrink-0 flex items-center justify-center bg-primary border-primary">
                           <div class="i-tabler-check size-3 text-primary-foreground" />
                         </div>
-                        <span class="truncate" dir="auto">
-                          {doc.name}
+                        <span class="truncate">
+                          <bdi>{doc.name}</bdi>
                         </span>
                       </button>
                     )}
@@ -716,8 +727,8 @@ const DocumentRelationPropertyEditor: Component<{
                             <div class="i-tabler-check size-3 text-primary-foreground" />
                           </Show>
                         </div>
-                        <span class="truncate" dir="auto">
-                          {doc.name}
+                        <span class="truncate">
+                          <bdi>{doc.name}</bdi>
                         </span>
                       </button>
                     );

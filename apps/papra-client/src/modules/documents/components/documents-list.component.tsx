@@ -193,11 +193,12 @@ export const DocumentsPaginatedList: Component<{
                 href={`/organizations/${data.row.original.organizationId}/documents/${data.row.original.id}`}
                 class="font-bold truncate block hover:underline"
                 title={data.row.original.name}
-                dir="auto"
               >
-                {getDocumentNameWithoutExtension({
-                  name: data.row.original.name,
-                })}
+                <bdi>
+                  {getDocumentNameWithoutExtension({
+                    name: data.row.original.name,
+                  })}
+                </bdi>
               </A>
 
               <div class="text-xs text-muted-foreground lh-tight">

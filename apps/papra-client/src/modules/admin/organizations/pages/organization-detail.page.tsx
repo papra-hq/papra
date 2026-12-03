@@ -66,8 +66,8 @@ const OrganizationBasicInfo: Component<{ organizationId: string }> = (props) => 
               <span class="text-sm text-muted-foreground">
                 {t('admin.organization-detail.basic-info.name')}
               </span>
-              <span class="text-sm font-medium" dir="auto">
-                {data().organization.name}
+              <span class="text-sm font-medium">
+                <bdi>{data().organization.name}</bdi>
               </span>
             </div>
             <div class="flex justify-between items-start">
@@ -260,8 +260,8 @@ const OrganizationWebhooks: Component<{ organizationId: string }> = (props) => {
                   {(webhook) => (
                     <div class="flex items-center justify-between p-3 border rounded-md">
                       <div class="flex-1 min-w-0">
-                        <div class="font-medium text-sm truncate" dir="auto">
-                          {webhook.name}
+                        <div class="font-medium text-sm truncate">
+                          <bdi>{webhook.name}</bdi>
                         </div>
                         <div class="font-mono text-xs text-muted-foreground truncate mt-1">
                           {webhook.url}

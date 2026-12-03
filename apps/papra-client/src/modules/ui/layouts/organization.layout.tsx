@@ -247,7 +247,7 @@ const OrganizationLayoutSideNav: Component = () => {
                   </SelectItem>
                 ) : (
                   <SelectItem class="cursor-pointer" item={props.item}>
-                    {props.item.rawValue.name}
+                    <bdi>{props.item.rawValue.name}</bdi>
                   </SelectItem>
                 )
               }
@@ -265,8 +265,8 @@ const OrganizationLayoutSideNav: Component = () => {
                         <div class="i-tabler-file-text size-5.5" />
                       </span>
 
-                      <span dir="auto" class="truncate text-base font-medium">
-                        {state.selectedOption()?.name}
+                      <span class="truncate text-base font-medium">
+                        <bdi>{state.selectedOption()?.name}</bdi>
                       </span>
                     </>
                   )}

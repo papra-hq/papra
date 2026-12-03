@@ -129,8 +129,8 @@ const SharedDocumentCard: Component<{
         </div>
 
         <div class="text-center md:text-start">
-          <h1 class="text-xl font-semibold break-all" dir="auto">
-            {props.document.name}
+          <h1 class="text-xl font-semibold break-all">
+            <bdi>{props.document.name}</bdi>
           </h1>
           <p class="text-sm text-muted-foreground">
             <bdi>{formatBytes({ bytes: props.document.size, base: 1000 })}</bdi>

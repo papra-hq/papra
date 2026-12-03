@@ -75,9 +75,8 @@ export const OrganizationShareLinksPage: Component = () => {
               href={`/organizations/${data.row.original.organizationId}/documents/${data.row.original.documentId}`}
               class="font-medium truncate min-w-0 hover:underline"
               title={data.row.original.documentName}
-              dir="auto"
             >
-              {data.row.original.documentName}
+              <bdi>{data.row.original.documentName}</bdi>
             </A>
           </div>
         ),

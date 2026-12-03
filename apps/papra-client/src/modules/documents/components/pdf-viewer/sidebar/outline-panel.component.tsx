@@ -42,9 +42,8 @@ const OutlineItem: Component<{
           type="button"
           class="flex-1 rounded-sm text-start text-xs px-1 py-0.5 hover:bg-accent hover:text-accent-foreground text-sm transition-colors truncate"
           onClick={async () => props.store.pdfSlick?.linkService?.goToDestination(props.dest)}
-          dir="auto"
         >
-          {props.title}
+          <bdi>{props.title}</bdi>
         </button>
       </div>
       <Show when={hasChildren() && getIsExpanded()}>

@@ -58,8 +58,8 @@ export const AdminListOrganizationsPage: Component = () => {
         header: t('admin.organizations.table.name'),
         accessorKey: 'name',
         cell: (data) => (
-          <div class="font-medium" dir="auto">
-            {data.getValue<string>()}
+          <div class="font-medium">
+            <bdi>{data.getValue<string>()}</bdi>
           </div>
         ),
       },
