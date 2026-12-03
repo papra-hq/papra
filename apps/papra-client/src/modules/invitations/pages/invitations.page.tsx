@@ -64,6 +64,7 @@ export const InvitationsPage: Component = () => {
       {
         header: t('invitations.list.headers.organization'),
         accessorKey: 'organization.name',
+        cell: (data) => <bdi>{data.getValue<string>()}</bdi>,
       },
       {
         header: t('invitations.list.headers.created'),

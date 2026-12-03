@@ -67,7 +67,9 @@ export const TagPickerItemTag: Component<TagPickerItemTagProps> = (props) => {
           class="size-2 rounded-full flex-shrink-0"
           style={{ 'background-color': props.tag.color }}
         />
-        <span class="text-sm truncate">{props.tag.name}</span>
+        <span class="text-sm truncate">
+          <bdi>{props.tag.name}</bdi>
+        </span>
       </div>
     </TagPickerItem>
   );

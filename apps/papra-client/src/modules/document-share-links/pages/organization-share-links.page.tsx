@@ -34,7 +34,11 @@ const CopyLink: Component<{ url: string }> = (props) => {
       variant="ghost"
       onClick={() => copy({ text: props.url })}
     >
-      <span class="truncate max-w-full group-hover:text-foreground transition" title={props.url}>
+      <span
+        class="truncate max-w-full group-hover:text-foreground transition"
+        title={props.url}
+        dir="ltr"
+      >
         {new URL(props.url).pathname}
       </span>
 
@@ -71,6 +75,7 @@ export const OrganizationShareLinksPage: Component = () => {
               href={`/organizations/${data.row.original.organizationId}/documents/${data.row.original.documentId}`}
               class="font-medium truncate min-w-0 hover:underline"
               title={data.row.original.documentName}
+              dir="auto"
             >
               {data.row.original.documentName}
             </A>

@@ -1,5 +1,6 @@
 import Calendar from '@corvu/calendar';
 import { CalendarNav } from './calendar';
+import { useI18n } from '@/modules/i18n/i18n.provider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
 
 const YEAR_RANGE_OFFSET = 50;
@@ -12,12 +13,11 @@ const yearOptions = (() => {
   );
 })();
 
-function formatMonthLabel(monthIndex: string) {
-  return new Date(2024, Number(monthIndex), 1).toLocaleDateString(undefined, { month: 'long' });
-}
-
 export function CalendarMonthYearHeader() {
   const context = Calendar.useContext<'single'>();
+  const { formatDate } = useI18n();
+  const formatMonthLabel = (monthIndex: string) =>
+    formatDate(new Date(2024, Number(monthIndex), 1), { month: 'long' });
 
   return (
     <div class="flex items-center justify-between">

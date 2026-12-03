@@ -439,6 +439,8 @@ export const translations: Partial<TranslationsDictionary> = {
     'يُستخرج محتوى المستند تلقائيًا عند رفعه، ولا يُستخدم إلا لأغراض البحث والفهرسة.',
   'documents.content.empty-placeholder':
     'لا يحتوي هذا المستند على محتوى مستخرج، ويمكنك إدخاله يدويًا هنا.',
+  'documents.content.update.success': 'تم تحديث محتوى المستند',
+  'documents.content.update.error': 'تعذر تحديث محتوى المستند',
   'documents.info.id': 'المعرّف',
   'documents.info.name': 'الاسم',
   'documents.info.type': 'النوع',
@@ -458,6 +460,16 @@ export const translations: Partial<TranslationsDictionary> = {
   'documents.management.details': 'تفاصيل المستند',
   'documents.management.rename': 'إعادة تسمية المستند',
   'documents.management.delete': 'حذف المستند',
+
+  'documents.delete.confirm.title': 'حذف المستند',
+  'documents.delete.confirm.message': 'هل أنت متأكد من رغبتك في حذف {{ name }}؟',
+  'documents.delete.confirm.confirm-button': 'حذف المستند',
+  'documents.delete.confirm.cancel-button': 'إلغاء',
+  'documents.delete.success': 'تم حذف المستند',
+
+  'documents.upload-area.drop-to-upload': 'أفلت الملفات لرفعها',
+  'documents.upload-area.drag-and-drop': 'اسحب الملفات وأفلتها هنا لرفعها',
+  'documents.upload-area.select-files': 'اختيار الملفات',
 
   'documents.import.drop-area.title': 'أفلت الملفات هنا',
   'documents.import.drop-area.description': 'اسحب الملفات وأفلتها هنا لاستيرادها',

@@ -114,7 +114,8 @@ export const PdfViewer: Component<{ url: string }> = (props) => {
     setIsDragging(true);
 
     const onPointerMove = (e: PointerEvent) => {
-      const delta = e.clientX - startX;
+      const direction = getComputedStyle(document.documentElement).direction === 'rtl' ? -1 : 1;
+      const delta = (e.clientX - startX) * direction;
       const newWidth = Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, startWidth + delta));
       setSidebarWidth(newWidth);
     };

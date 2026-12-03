@@ -30,14 +30,14 @@ export const DocumentContentEditionPanel: Component<{ document: Document }> = (p
         content,
       }),
     onSuccess: () => {
-      createToast({ type: 'success', message: 'Document content updated' });
+      createToast({ type: 'success', message: t('documents.content.update.success') });
       setIsEditing(false);
       void queryClient.invalidateQueries({
         queryKey: ['organizations', props.document.organizationId, 'documents', props.document.id],
       });
     },
     onError: () => {
-      createToast({ type: 'error', message: 'Failed to update document content' });
+      createToast({ type: 'error', message: t('documents.content.update.error') });
     },
   }));
 

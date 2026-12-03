@@ -17,7 +17,9 @@ export const AttachmentsPanel: Component<AttachmentsPanelProps> = (props) => {
             onClick={() => props.store.pdfSlick?.openOrDownloadData(content, filename)}
           >
             <div class="i-tabler-file-download size-4 shrink-0 text-muted-foreground" />
-            <span class="truncate">{filename}</span>
+            <span class="truncate" dir="auto">
+              {filename}
+            </span>
           </button>
         )}
       </For>

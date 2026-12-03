@@ -131,7 +131,7 @@ export const AdminUserDetailPage: Component = () => {
             <div class="space-y-6">
               <div class="border-b pb-4">
                 <h1 class="text-2xl font-bold flex items-center gap-3">
-                  {data().user.name || t('admin.user-detail.unnamed')}
+                  <bdi>{data().user.name || t('admin.user-detail.unnamed')}</bdi>
                 </h1>
                 <p class="text-muted-foreground mt-1">{data().user.email}</p>
               </div>
@@ -162,7 +162,9 @@ export const AdminUserDetailPage: Component = () => {
                         {t('admin.user-detail.basic-info.name')}
                       </span>
                       <span class="text-sm">
-                        {data().user.name || t('admin.user-detail.basic-info.name-empty')}
+                        <bdi>
+                          {data().user.name || t('admin.user-detail.basic-info.name-empty')}
+                        </bdi>
                       </span>
                     </div>
                     <div class="flex justify-between items-start">
@@ -278,7 +280,7 @@ export const AdminUserDetailPage: Component = () => {
                                     href={`/admin/organizations/${org.id}`}
                                     class="font-medium hover:underline"
                                   >
-                                    {org.name}
+                                    <bdi>{org.name}</bdi>
                                   </A>
                                 </TableCell>
                                 <TableCell>

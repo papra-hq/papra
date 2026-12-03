@@ -120,6 +120,7 @@ const TagForm: Component<{
             <TextField
               type="text"
               id="name"
+              dir="auto"
               {...inputProps}
               autoFocus
               value={field.value}

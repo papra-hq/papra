@@ -105,7 +105,9 @@ export const DeletedOrganizationsPage: Component = () => {
                 <div class="border rounded-lg p-4 bg-card">
                   <div class="flex items-start justify-between gap-4">
                     <div class="flex-1 min-w-0">
-                      <h3 class="font-semibold text-base truncate">{organization.name}</h3>
+                      <h3 class="font-semibold text-base truncate" dir="auto">
+                        {organization.name}
+                      </h3>
                       <div class="mt-2 text-sm text-muted-foreground flex flex-col sm:flex-row sm:gap-2 flex-wrap">
                         <Show when={organization.deletedAt}>
                           <div class="flex-shrink-0">

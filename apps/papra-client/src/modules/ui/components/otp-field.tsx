@@ -28,7 +28,7 @@ const OTPFieldInput = OtpField.Input;
 
 const OTPFieldGroup: Component<ComponentProps<'div'>> = (props) => {
   const [local, others] = splitProps(props, ['class']);
-  return <div class={cn('flex items-center', local.class)} {...others} />;
+  return <div dir="ltr" class={cn('flex items-center', local.class)} {...others} />;
 };
 
 const OTPFieldSlot: Component<ComponentProps<'div'> & { index: number }> = (props) => {

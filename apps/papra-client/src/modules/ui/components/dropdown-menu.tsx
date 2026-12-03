@@ -154,7 +154,7 @@ export function DropdownMenuSubTrigger<T extends ValidComponent = 'div'>(
         width="1em"
         height="1em"
         viewBox="0 0 24 24"
-        class="ms-auto h-4 w-4"
+        class="ms-auto h-4 w-4 rtl:-scale-x-100"
       >
         <path
           fill="none"

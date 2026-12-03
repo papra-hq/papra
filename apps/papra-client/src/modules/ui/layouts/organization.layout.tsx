@@ -265,7 +265,7 @@ const OrganizationLayoutSideNav: Component = () => {
                         <div class="i-tabler-file-text size-5.5" />
                       </span>
 
-                      <span class="truncate text-base font-medium">
+                      <span dir="auto" class="truncate text-base font-medium">
                         {state.selectedOption()?.name}
                       </span>
                     </>

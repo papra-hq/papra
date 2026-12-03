@@ -106,7 +106,7 @@ export const ResetPasswordPage: Component = () => {
 
               <Button as={A} href={getLoginPathWithRedirect()} class="w-full">
                 {t('auth.reset-password.back-to-login')}
-                <div class="i-tabler-login-2 ms-2 size-4" />
+                <div class="i-tabler-login-2 ms-2 size-4 rtl:-scale-x-100" />
               </Button>
             </>
           ) : (
