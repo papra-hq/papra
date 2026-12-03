@@ -195,7 +195,7 @@ export const AdminListUsersPage: Component = () => {
                 onClick={() => table.setPageIndex(0)}
                 disabled={!table.getCanPreviousPage()}
               >
-                <div class="size-4 i-tabler-chevrons-left" />
+                <div class="size-4 i-tabler-chevrons-left rtl:-scale-x-100" />
               </Button>
               <Button
                 variant="outline"
@@ -204,7 +204,7 @@ export const AdminListUsersPage: Component = () => {
                 onClick={() => table.previousPage()}
                 disabled={!table.getCanPreviousPage()}
               >
-                <div class="size-4 i-tabler-chevron-left" />
+                <div class="size-4 i-tabler-chevron-left rtl:-scale-x-100" />
               </Button>
               <div class="text-sm whitespace-nowrap">
                 {t('admin.users.pagination.page-info', {
@@ -219,7 +219,7 @@ export const AdminListUsersPage: Component = () => {
                 onClick={() => table.nextPage()}
                 disabled={!table.getCanNextPage()}
               >
-                <div class="size-4 i-tabler-chevron-right" />
+                <div class="size-4 i-tabler-chevron-right rtl:-scale-x-100" />
               </Button>
               <Button
                 variant="outline"
@@ -228,7 +228,7 @@ export const AdminListUsersPage: Component = () => {
                 onClick={() => table.setPageIndex(table.getPageCount() - 1)}
                 disabled={!table.getCanNextPage()}
               >
-                <div class="size-4 i-tabler-chevrons-right" />
+                <div class="size-4 i-tabler-chevrons-right rtl:-scale-x-100" />
               </Button>
             </div>
           </div>

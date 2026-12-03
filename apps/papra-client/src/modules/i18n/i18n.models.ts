@@ -4,6 +4,7 @@ import type { Locale } from './i18n.provider';
 import { createBranchlet } from '@branchlet/core';
 import { coerceDate } from '../shared/date/coerce-date';
 import { IN_MS } from '../shared/utils/units';
+import { intlLocaleOverrides, rtlLanguages } from './i18n.constants';
 
 // This tries to get the most preferred language compatible with the supported languages
 // It tries to find a supported language by comparing both region and language, if not, then just language
@@ -82,6 +83,16 @@ export function createFragmentTranslator<Dict extends Record<string, string>>({
 
     return translation;
   };
+}
+
+export function getLocaleDirection({ locale }: { locale: string }): 'ltr' | 'rtl' {
+  const { language } = new Intl.Locale(locale);
+
+  return rtlLanguages.includes(language) ? 'rtl' : 'ltr';
+}
+
+export function getIntlLocale({ locale }: { locale: string }): string {
+  return intlLocaleOverrides[locale] ?? locale;
 }
 
 export function createDateFormatter({ getLocale }: { getLocale: () => string }) {

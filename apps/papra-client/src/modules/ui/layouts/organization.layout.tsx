@@ -72,7 +72,7 @@ const UpgradeCTAFooter: Component<{ organizationId: string }> = (props) => {
             {(dialogProps) => (
               <Button size="sm" class="w-full font-semibold" {...dialogProps}>
                 {t('layout.upgrade-cta.button')}
-                <div class="i-tabler-arrow-right size-4 ml-1" />
+                <div class="i-tabler-arrow-right size-4 ms-1 rtl:-scale-x-100" />
               </Button>
             )}
           </UpgradeDialog>
@@ -247,15 +247,15 @@ const OrganizationLayoutSideNav: Component = () => {
                   </SelectItem>
                 ) : (
                   <SelectItem class="cursor-pointer" item={props.item}>
-                    {props.item.rawValue.name}
+                    <bdi>{props.item.rawValue.name}</bdi>
                   </SelectItem>
                 )
               }
             >
               <SelectTrigger
-                class="hover:bg-accent/50 transition rounded-lg h-auto pl-2"
+                class="hover:bg-accent/50 transition rounded-lg h-auto ps-2"
                 caretIcon={
-                  <div class="i-tabler-chevron-down size-4 opacity-50 ml-2 flex-shrink-0" />
+                  <div class="i-tabler-chevron-down size-4 opacity-50 ms-2 flex-shrink-0" />
                 }
               >
                 <SelectValue<Organization | undefined> class="flex items-center gap-2 min-w-0">
@@ -266,7 +266,7 @@ const OrganizationLayoutSideNav: Component = () => {
                       </span>
 
                       <span class="truncate text-base font-medium">
-                        {state.selectedOption()?.name}
+                        <bdi>{state.selectedOption()?.name}</bdi>
                       </span>
                     </>
                   )}
@@ -357,7 +357,7 @@ const OrganizationLayoutImportButton: Component = () => {
       <GlobalDropArea onFilesDrop={uploadDocuments} />
       <Button onClick={promptImport} class="px-2.5 sm:px-4">
         <div class="i-tabler-upload size-4" />
-        <span class="hidden sm:inline ml-2">{t('layout.menu.import-document')}</span>
+        <span class="hidden sm:inline ms-2">{t('layout.menu.import-document')}</span>
       </Button>
     </>
   );

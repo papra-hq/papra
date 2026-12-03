@@ -14,7 +14,7 @@ export const SidebarButtonsBar: Component<SidebarButtonsBarProps> = (props) => {
   const { t } = useI18n();
 
   return (
-    <div class="z-10 flex flex-col p-1 gap-1 items-center border-r shrink-0">
+    <div class="z-10 flex flex-col p-1 gap-1 items-center border-e shrink-0">
       <Tooltip placement="right">
         <TooltipTrigger
           as={(triggerProps: Record<string, unknown>) => (

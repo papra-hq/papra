@@ -115,7 +115,7 @@ export const AdminUserDetailPage: Component = () => {
     <div class="p-6 max-w-screen-lg mx-auto mt-4">
       <div class="mb-6">
         <Button as={A} href="/admin/users" variant="ghost" size="sm" class="mb-4">
-          <div class="i-tabler-arrow-left size-4 mr-2" />
+          <div class="i-tabler-arrow-left size-4 me-2 rtl:-scale-x-100" />
           {t('admin.user-detail.back')}
         </Button>
 
@@ -131,7 +131,7 @@ export const AdminUserDetailPage: Component = () => {
             <div class="space-y-6">
               <div class="border-b pb-4">
                 <h1 class="text-2xl font-bold flex items-center gap-3">
-                  {data().user.name || t('admin.user-detail.unnamed')}
+                  <bdi>{data().user.name || t('admin.user-detail.unnamed')}</bdi>
                 </h1>
                 <p class="text-muted-foreground mt-1">{data().user.email}</p>
               </div>
@@ -162,7 +162,9 @@ export const AdminUserDetailPage: Component = () => {
                         {t('admin.user-detail.basic-info.name')}
                       </span>
                       <span class="text-sm">
-                        {data().user.name || t('admin.user-detail.basic-info.name-empty')}
+                        <bdi>
+                          {data().user.name || t('admin.user-detail.basic-info.name-empty')}
+                        </bdi>
                       </span>
                     </div>
                     <div class="flex justify-between items-start">
@@ -278,7 +280,7 @@ export const AdminUserDetailPage: Component = () => {
                                     href={`/admin/organizations/${org.id}`}
                                     class="font-medium hover:underline"
                                   >
-                                    {org.name}
+                                    <bdi>{org.name}</bdi>
                                   </A>
                                 </TableCell>
                                 <TableCell>
@@ -315,7 +317,7 @@ export const AdminUserDetailPage: Component = () => {
                       )}
                       onClick={() => setIsGrantDialogOpen(true)}
                     >
-                      <div class="i-tabler-plus size-4 mr-2" />
+                      <div class="i-tabler-plus size-4 me-2" />
                       {t('admin.user-detail.plan-entitlements.grant.button')}
                     </Button>
                   </CardHeader>
@@ -391,7 +393,7 @@ export const AdminUserDetailPage: Component = () => {
                                       )}
                                     </Show>
                                   </TableCell>
-                                  <TableCell class="text-right">
+                                  <TableCell class="text-end">
                                     <Button
                                       size="sm"
                                       variant="ghost"

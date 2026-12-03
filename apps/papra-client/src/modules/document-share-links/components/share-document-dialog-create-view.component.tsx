@@ -145,7 +145,7 @@ export const ShareDocumentDialogCreateView: Component<{
                 variant="outline"
                 onClick={() => setPassword(generateShareLinkPassword())}
               >
-                <div class="i-tabler-refresh size-4 mr-2" />
+                <div class="i-tabler-refresh size-4 me-2" />
                 {t('document-share-links.create.password.generate')}
               </Button>
             </div>
@@ -190,7 +190,7 @@ export const ShareDocumentDialogCreateView: Component<{
             <Show when={getExpirationPreset() === 'custom'}>
               <Popover>
                 <PopoverTrigger as={Button} variant="outline" class="self-start">
-                  <div class="i-tabler-calendar size-4 mr-2" />
+                  <div class="i-tabler-calendar size-4 me-2" />
                   <Show
                     when={getCustomDate()}
                     fallback={t('document-share-links.create.expiration.pick-date')}

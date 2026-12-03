@@ -189,7 +189,7 @@ export const EditWebhookForm: Component<{ webhook: Webhook }> = (props) => {
         >
           {t('webhooks.update.cancel')}
         </Button>
-        <Button type="submit" class="ml-2" isLoading={form.submitting}>
+        <Button type="submit" class="ms-2" isLoading={form.submitting}>
           {t('webhooks.update.submit')}
         </Button>
       </div>

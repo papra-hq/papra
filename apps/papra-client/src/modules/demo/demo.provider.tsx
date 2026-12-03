@@ -32,7 +32,7 @@ export const DemoIndicator: Component = () => {
       <Switch>
         <Match when={getPopupState() === 'minified'}>
           <div
-            class="fixed bottom-4 right-4 rounded-xl max-w-280px"
+            class="fixed bottom-4 end-4 rounded-xl max-w-280px"
             style={{ 'z-index': import.meta.env.DEV ? 30 : 50 }}
           >
             <Button onClick={switchToStateUnlessCtrl('expanded')} size="icon">
@@ -43,7 +43,7 @@ export const DemoIndicator: Component = () => {
 
         <Match when={getPopupState() === 'expanded'}>
           <div
-            class="fixed bottom-4 right-4 bg-primary text-primary-foreground p-5 py-4 rounded-xl shadow-md max-w-300px"
+            class="fixed bottom-4 end-4 bg-primary text-primary-foreground p-5 py-4 rounded-xl shadow-md max-w-300px"
             style={{ 'z-index': import.meta.env.DEV ? 30 : 50 }}
           >
             <p class="text-sm">{t('demo.popup.description')}</p>

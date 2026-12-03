@@ -24,7 +24,7 @@ export const SideBar: Component<ThumbnailsBarProps> = (props) => {
   const [activeTab, setActiveTab] = createSignal<ThumbnailsBarTab>('thumbnails');
 
   return (
-    <div class="h-full w-full flex relative bg-card border-r shrink-0">
+    <div class="h-full w-full flex relative bg-card border-e shrink-0">
       <SidebarButtonsBar store={props.store} activeTab={activeTab} setActiveTab={setActiveTab} />
 
       <div class="flex-1 relative overflow-hidden min-h-0">

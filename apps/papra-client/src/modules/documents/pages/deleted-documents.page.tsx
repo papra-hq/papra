@@ -34,7 +34,7 @@ const RestoreDocumentButton: Component<{ document: Document }> = (props) => {
         <>{t('documents.deleted.restoring')}</>
       ) : (
         <>
-          <div class="i-tabler-refresh size-4 mr-2" />
+          <div class="i-tabler-refresh size-4 me-2" />
           {t('documents.actions.restore')}
         </>
       )}
@@ -100,7 +100,7 @@ const PermanentlyDeleteTrashDocumentButton: Component<{
         <>{t('documents.deleted.deleting')}</>
       ) : (
         <>
-          <div class="i-tabler-trash size-4 mr-2" />
+          <div class="i-tabler-trash size-4 me-2" />
           {t('trash.delete.button')}
         </>
       )}
@@ -155,7 +155,7 @@ const DeleteAllTrashDocumentsButton: Component<{ organizationId: string }> = (pr
         <>{t('documents.deleted.deleting')}</>
       ) : (
         <>
-          <div class="i-tabler-trash size-4 mr-2" />
+          <div class="i-tabler-trash size-4 me-2" />
           {t('trash.delete-all.button')}
         </>
       )}

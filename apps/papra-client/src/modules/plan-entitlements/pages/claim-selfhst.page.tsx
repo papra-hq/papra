@@ -107,7 +107,7 @@ export const ClaimSelfhstPage: Component = () => {
 
               <Button as={A} href="/" size="lg" class="w-full">
                 {t('plan-entitlements.claim.selfhst.go-to-app')}
-                <div class="i-tabler-arrow-right size-5 ml-2" />
+                <div class="i-tabler-arrow-right size-5 ms-2 rtl:-scale-x-100" />
               </Button>
             </Match>
 
@@ -149,7 +149,7 @@ export const ClaimSelfhstPage: Component = () => {
                 disabled={claimMutation.isPending}
               >
                 <Show when={claimMutation.isPending}>
-                  <div class="i-tabler-loader-2 size-5 mr-2 animate-spin" />
+                  <div class="i-tabler-loader-2 size-5 me-2 animate-spin" />
                 </Show>
                 {t('plan-entitlements.claim.selfhst.claim-button')}
               </Button>

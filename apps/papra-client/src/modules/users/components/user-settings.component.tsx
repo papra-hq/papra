@@ -37,7 +37,7 @@ export const UserSettingsDropdown: Component<{ class?: string }> = (props) => {
       >
         <div class="i-tabler-user size-4" />
         <Show when={getPendingInvitationsCount() > 0}>
-          <div class="absolute -top-2 -right-2 bg-primary text-primary-foreground rounded-xl text-xs px-1.5 py-0.8 font-bold leading-none">
+          <div class="absolute -top-2 -end-2 bg-primary text-primary-foreground rounded-xl text-xs px-1.5 py-0.8 font-bold leading-none">
             {getPendingInvitationsCount()}
           </div>
         </Show>
@@ -57,7 +57,7 @@ export const UserSettingsDropdown: Component<{ class?: string }> = (props) => {
           <div class="i-tabler-mail-plus size-4 text-muted-foreground" />
           {t('user-menu.invitations')}
           <Show when={getPendingInvitationsCount() > 0}>
-            <div class="ml-auto bg-primary text-primary-foreground rounded-xl text-xs px-1.5 py-0.8 font-bold leading-none">
+            <div class="ms-auto bg-primary text-primary-foreground rounded-xl text-xs px-1.5 py-0.8 font-bold leading-none">
               {getPendingInvitationsCount()}
             </div>
           </Show>

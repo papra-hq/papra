@@ -114,7 +114,8 @@ export const PdfViewer: Component<{ url: string }> = (props) => {
     setIsDragging(true);
 
     const onPointerMove = (e: PointerEvent) => {
-      const delta = e.clientX - startX;
+      const direction = getComputedStyle(document.documentElement).direction === 'rtl' ? -1 : 1;
+      const delta = (e.clientX - startX) * direction;
       const newWidth = Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, startWidth + delta));
       setSidebarWidth(newWidth);
     };
@@ -151,7 +152,7 @@ export const PdfViewer: Component<{ url: string }> = (props) => {
         </div>
 
         <div
-          class="w-3 ml--1.5 shrink-0 cursor-col-resize"
+          class="w-3 ms--1.5 shrink-0 cursor-col-resize"
           style={{ display: isSidebarOpen() ? undefined : 'none' }}
           onPointerDown={onResizeHandlePointerDown}
         />

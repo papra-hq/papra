@@ -60,7 +60,7 @@ export const ConfigProvider: ParentComponent = (props) => {
           class="p-6 pt-12 sm:pt-32"
           cta={
             <Button onClick={retry} variant="outline">
-              <span class="i-tabler-refresh size-4 mr-2 text-primary" />
+              <span class="i-tabler-refresh size-4 me-2 text-primary" />
               {t('config.server-unreachable.retry')}
             </Button>
           }

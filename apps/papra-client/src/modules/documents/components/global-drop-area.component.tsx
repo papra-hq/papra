@@ -47,7 +47,7 @@ export const GlobalDropArea: Component<{ onFilesDrop?: (args: { files: File[] })
   return (
     <div
       class={cn(
-        'fixed top-0 left-0 w-screen h-screen z-80 bg-background bg-opacity-50 backdrop-blur transition-colors',
+        'fixed top-0 start-0 w-screen h-screen z-80 bg-background bg-opacity-50 backdrop-blur transition-colors',
         isDragging() ? 'block' : 'hidden',
       )}
     >

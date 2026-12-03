@@ -142,6 +142,7 @@ const DocumentNotes: Component<{ documentId: string; organizationId: string; not
           rows={2}
           autoResize
           value={notes()}
+          dir="auto"
           onInput={(e) => handleInput(e.currentTarget.value)}
           placeholder={t('documents.notes.placeholder')}
         />
@@ -155,11 +156,11 @@ const KeyValues: Component<{ data?: KeyValueItem[] }> = (props) => {
     <For each={props.data}>
       {(item) => (
         <>
-          <div class="py-1 pr-2 text-sm text-muted-foreground flex items-center gap-2 whitespace-nowrap">
+          <div class="py-1 pe-2 text-sm text-muted-foreground flex items-center gap-2 whitespace-nowrap">
             {item.icon && <div class={item.icon} />}
             {item.label}
           </div>
-          <div class="py-1 pl-2 text-sm min-w-0">{item.value}</div>
+          <div class="py-1 ps-2 text-sm min-w-0">{item.value}</div>
         </>
       )}
     </For>
@@ -265,9 +266,9 @@ const DocumentOpenWithDropdown: Component<{ document: Document; organizationId: 
         <DropdownMenuTrigger
           as={(triggerProps: DropdownMenuTriggerProps) => (
             <Button variant="outline" size="sm" {...triggerProps}>
-              <div class="i-tabler-app-window size-4 mr-2" />
+              <div class="i-tabler-app-window size-4 me-2" />
               {t('documents.open-with.label')}
-              <div class="i-tabler-chevron-down size-3 ml-1" />
+              <div class="i-tabler-chevron-down size-3 ms-1" />
             </Button>
           )}
         />
@@ -361,14 +362,14 @@ export const DocumentPage: Component = () => {
   return (
     <div class="p-6 flex gap-6 h-full flex-col md:flex-row max-w-7xl mx-auto">
       <Suspense>
-        <div class="md:flex-1 md:min-w-0 md:border-r">
+        <div class="md:flex-1 md:min-w-0 md:border-e">
           <Show when={documentQuery.data?.document}>
             {(getDocument) => (
-              <div class="flex gap-4 md:pr-6">
+              <div class="flex gap-4 md:pe-6">
                 <div class="flex-1 min-w-0">
                   <Button
                     variant="ghost"
-                    class="flex items-center gap-2 group bg-transparent! px-0 text-left h-auto max-w-full"
+                    class="flex items-center gap-2 group bg-transparent! px-0 text-start h-auto max-w-full"
                     onClick={() =>
                       openRenameDialog({
                         documentId: getDocument().id,
@@ -381,7 +382,7 @@ export const DocumentPage: Component = () => {
                       class="text-xl font-semibold lh-tight min-w-0 break-all"
                       title={getDocument().name}
                     >
-                      {getDocument().name}
+                      <bdi>{getDocument().name}</bdi>
                     </h1>
 
                     <div class="i-tabler-pencil size-4 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0" />
@@ -399,7 +400,7 @@ export const DocumentPage: Component = () => {
                       variant="outline"
                       size="sm"
                     >
-                      <div class="i-tabler-download size-4 mr-2" />
+                      <div class="i-tabler-download size-4 me-2" />
                       {t('documents.actions.download.title')}
                     </Button>
 
@@ -419,7 +420,7 @@ export const DocumentPage: Component = () => {
                       variant="outline"
                       size="sm"
                     >
-                      <div class="i-tabler-share size-4 mr-2" />
+                      <div class="i-tabler-share size-4 me-2" />
                       {t('document-share-links.share-action')}
                     </Button>
 
@@ -430,12 +431,12 @@ export const DocumentPage: Component = () => {
                         onClick={async () => restore({ document: getDocument() })}
                         isLoading={getIsRestoring()}
                       >
-                        <div class="i-tabler-refresh size-4 mr-2" />
+                        <div class="i-tabler-refresh size-4 me-2" />
                         {t('documents.actions.restore')}
                       </Button>
                     ) : (
                       <Button variant="destructive" size="sm" onClick={deleteDoc}>
-                        <div class="i-tabler-trash size-4 mr-2" />
+                        <div class="i-tabler-trash size-4 me-2" />
                         {t('documents.actions.delete')}
                       </Button>
                     )}
@@ -486,7 +487,7 @@ export const DocumentPage: Component = () => {
                               value: (
                                 <Button
                                   variant="ghost"
-                                  class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-left max-w-full"
+                                  class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-start max-w-full"
                                   onClick={() =>
                                     openRenameDialog({
                                       documentId: getDocument().id,
@@ -511,7 +512,11 @@ export const DocumentPage: Component = () => {
                             },
                             {
                               label: t('documents.info.size'),
-                              value: formatBytes({ bytes: getDocument().originalSize, base: 1000 }),
+                              value: (
+                                <bdi>
+                                  {formatBytes({ bytes: getDocument().originalSize, base: 1000 })}
+                                </bdi>
+                              ),
                               icon: 'i-tabler-weight',
                             },
                             {

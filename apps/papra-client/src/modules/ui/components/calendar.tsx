@@ -1,6 +1,7 @@
 import type { Component, ComponentProps } from 'solid-js';
 import Calendar from '@corvu/calendar';
 import { For } from 'solid-js';
+import { useI18n } from '@/modules/i18n/i18n.provider';
 import { cn } from '@/modules/shared/style/cn';
 
 export { Calendar };
@@ -52,6 +53,12 @@ export function CalendarGrid(props: {
   formatWeekday?: (day: Date) => string;
 }) {
   const context = Calendar.useContext();
+  const { formatDate, getLocale } = useI18n();
+  // Arabic short weekday names all start with the same article, so the two-letter cut does not work there
+  const formatWeekday = (weekday: Date) =>
+    getLocale() === 'ar'
+      ? formatDate(weekday, { weekday: 'narrow' })
+      : formatDate(weekday, { weekday: 'short' }).slice(0, 2);
 
   return (
     <Calendar.Table class={cn('w-full border-collapse space-y-1', props.class)}>
@@ -60,8 +67,7 @@ export function CalendarGrid(props: {
           <For each={context.weekdays()}>
             {(weekday) => (
               <CalendarHeadCell>
-                {props.formatWeekday?.(weekday) ??
-                  weekday.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2)}
+                {props.formatWeekday?.(weekday) ?? formatWeekday(weekday)}
               </CalendarHeadCell>
             )}
           </For>
