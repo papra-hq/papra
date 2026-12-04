@@ -1,6 +1,10 @@
 import type { DialogTriggerProps } from '@kobalte/core/dialog';
 import type { Component, JSX, ValidComponent } from 'solid-js';
 import type { DocumentView } from '../document-views.types';
+import type {
+  DocumentSearchSortField,
+  DocumentSearchSortOrder,
+} from '@/modules/documents/documents.constants';
 import { useNavigate } from '@solidjs/router';
 import { useMutation } from '@tanstack/solid-query';
 import { createSignal } from 'solid-js';
@@ -126,6 +130,7 @@ export const CreateDocumentViewModal: Component<{
   children?: <T extends ValidComponent | HTMLElement>(props: DialogTriggerProps<T>) => JSX.Element;
   organizationId: string;
   initialValues?: { name?: string; query?: string };
+  initialSort?: { sortField: DocumentSearchSortField; sortOrder: DocumentSearchSortOrder };
 }> = (props) => {
   const [getIsOpen, setIsOpen] = createSignal(false);
   const { t } = useI18n();
@@ -139,6 +144,7 @@ export const CreateDocumentViewModal: Component<{
         name: data.name,
         query: data.query,
         description: data.description,
+        ...props.initialSort,
       }),
     onSuccess: async ({ documentView }, variables) => {
       await queryClient.invalidateQueries({

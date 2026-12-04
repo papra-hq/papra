@@ -1,5 +1,10 @@
 import type { DropdownMenuSubTriggerProps } from '@kobalte/core/dropdown-menu';
-import type { Component } from 'solid-js';
+import type { Component, Setter } from 'solid-js';
+import type { SortingState } from '@tanstack/solid-table';
+import type {
+  DocumentSearchSortField,
+  DocumentSearchSortOrder,
+} from '@/modules/documents/documents.constants';
 import { safely } from '@corentinth/chisels';
 import { useNavigate, useParams } from '@solidjs/router';
 import { keepPreviousData, useQuery } from '@tanstack/solid-query';
@@ -11,11 +16,15 @@ import {
   standardActionsColumn,
   tagsColumn,
 } from '@/modules/documents/components/documents-list.component';
-import { fetchOrganizationDocuments } from '@/modules/documents/documents.services';
 import { useI18n } from '@/modules/i18n/i18n.provider';
 import { useConfirmModal } from '@/modules/shared/confirm';
 import { useI18nApiErrors } from '@/modules/shared/http/composables/i18n-api-errors';
 import { createParamSynchronizedPagination } from '@/modules/shared/pagination/query-synchronized-pagination';
+import { resolveSetterValue } from '@/modules/shared/signals/setters';
+import {
+  DEFAULT_DOCUMENT_SEARCH_SORT_FIELD,
+  DEFAULT_DOCUMENT_SEARCH_SORT_ORDER,
+} from '@/modules/documents/documents.constants';
 import { queryClient } from '@/modules/shared/query/query-client';
 import { Button } from '@/modules/ui/components/button';
 import {
@@ -26,7 +35,12 @@ import {
 } from '@/modules/ui/components/dropdown-menu';
 import { createToast } from '@/modules/ui/components/sonner';
 import { UpdateDocumentViewModal } from '../components/document-view-modals';
-import { deleteDocumentView, fetchDocumentView } from '../document-views.services';
+import {
+  deleteDocumentView,
+  fetchDocumentView,
+  fetchDocumentViewDocuments,
+  updateDocumentViewSort,
+} from '../document-views.services';
 
 export const DocumentViewPage: Component = () => {
   const params = useParams();
@@ -36,6 +50,13 @@ export const DocumentViewPage: Component = () => {
   const { getErrorMessage } = useI18nApiErrors({ t });
   const [getPagination, setPagination] = createParamSynchronizedPagination();
   const [getIsUpdateOpen, setIsUpdateOpen] = createSignal(false);
+  const [getLocalSort, setLocalSort] = createSignal<{
+    viewId: string;
+    field: DocumentSearchSortField;
+    order: DocumentSearchSortOrder;
+  }>();
+  let sortUpdates = Promise.resolve();
+  let sortRevision = 0;
 
   const deleteDocumentViewConfirm = async () => {
     const confirmed = await confirm({
@@ -84,6 +105,57 @@ export const DocumentViewPage: Component = () => {
       }),
   }));
 
+  const getSort = () => {
+    const local = getLocalSort();
+    const view = documentViewQuery.data?.documentView;
+    if (local?.viewId === params.documentViewId) return local;
+    return {
+      field: view?.sortField ?? DEFAULT_DOCUMENT_SEARCH_SORT_FIELD,
+      order: view?.sortOrder ?? DEFAULT_DOCUMENT_SEARCH_SORT_ORDER,
+    };
+  };
+  const getSorting = (): SortingState => [
+    { id: getSort().field, desc: getSort().order === 'desc' },
+  ];
+  const setSorting: Setter<SortingState> = (valueOrUpdater) => {
+    const next = resolveSetterValue(valueOrUpdater, getSorting());
+    const first = next[0];
+    const field = (first?.id ?? DEFAULT_DOCUMENT_SEARCH_SORT_FIELD) as DocumentSearchSortField;
+    const order: DocumentSearchSortOrder = first
+      ? first.desc
+        ? 'desc'
+        : 'asc'
+      : DEFAULT_DOCUMENT_SEARCH_SORT_ORDER;
+    const viewId = params.documentViewId;
+    const organizationId = params.organizationId;
+    const revision = ++sortRevision;
+    setLocalSort({ viewId, field, order });
+    setPagination((pagination) => ({ ...pagination, pageIndex: 0 }));
+    sortUpdates = sortUpdates.then(async () => {
+      try {
+        await updateDocumentViewSort({
+          organizationId,
+          documentViewId: viewId,
+          sortField: field,
+          sortOrder: order,
+        });
+      } catch (error) {
+        setLocalSort((current) =>
+          current?.viewId === viewId && current.field === field && current.order === order
+            ? undefined
+            : current,
+        );
+        createToast({ message: getErrorMessage({ error }), type: 'error' });
+      } finally {
+        await queryClient.invalidateQueries({
+          queryKey: ['organizations', organizationId, 'document-views'],
+        });
+        if (revision === sortRevision) setLocalSort(undefined);
+      }
+    });
+    return next;
+  };
+
   const documentsQuery = useQuery(() => ({
     queryKey: [
       'organizations',
@@ -93,11 +165,15 @@ export const DocumentViewPage: Component = () => {
       params.documentViewId,
       documentViewQuery.data?.documentView?.query ?? '',
       getPagination(),
+      getSort().field,
+      getSort().order,
     ],
     queryFn: async () =>
-      fetchOrganizationDocuments({
+      fetchDocumentViewDocuments({
         organizationId: params.organizationId,
         searchQuery: documentViewQuery.data?.documentView?.query ?? '',
+        sortField: getSort().field,
+        sortOrder: getSort().order,
         ...getPagination(),
       }),
     enabled: Boolean(documentViewQuery.data?.documentView),
@@ -172,6 +248,8 @@ export const DocumentViewPage: Component = () => {
                     documentsCount={getData().documentsCount}
                     getPagination={getPagination}
                     setPagination={setPagination}
+                    getSorting={getSorting}
+                    setSorting={setSorting}
                     extraColumns={[
                       tagsColumn,
                       documentDateColumn,
