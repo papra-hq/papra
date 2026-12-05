@@ -1,5 +1,6 @@
 import type { ApiKey } from '../api-keys/api-keys.types';
 import type { CustomPropertyDefinition } from '../custom-properties/custom-properties.types';
+import type { DocumentView } from '../document-views/document-views.types';
 import type { Document } from '../documents/documents.types';
 import type { Webhook } from '../webhooks/webhooks.types';
 import type { DocumentCustomPropertyValueStorage, DocumentFile } from './demo.storage';
@@ -1453,6 +1454,8 @@ const inMemoryApiMock: Record<string, { handler: any }> = {
         name,
         query,
         description,
+        sortField: (get(body, ['sortField']) ?? 'documentDate') as DocumentView['sortField'],
+        sortOrder: (get(body, ['sortOrder']) ?? 'desc') as DocumentView['sortOrder'],
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -1460,6 +1463,23 @@ const inMemoryApiMock: Record<string, { handler: any }> = {
       await documentViewStorage.setItem(documentView.id, documentView);
 
       return { documentView };
+    },
+  }),
+
+  ...defineHandler({
+    path: '/api/organizations/:organizationId/document-views/:documentViewId/sort',
+    method: 'PATCH',
+    handler: async ({ params: { organizationId, documentViewId }, body }) => {
+      const documentView = await documentViewStorage.getItem(documentViewId);
+      assert(documentView && documentView.organizationId === organizationId, { status: 404 });
+      const updatedDocumentView = {
+        ...documentView,
+        sortField: get(body, ['sortField']) as DocumentView['sortField'],
+        sortOrder: get(body, ['sortOrder']) as DocumentView['sortOrder'],
+        updatedAt: new Date(),
+      };
+      await documentViewStorage.setItem(documentViewId, updatedDocumentView);
+      return { documentView: updatedDocumentView };
     },
   }),
 
