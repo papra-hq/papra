@@ -386,6 +386,15 @@ export const translations = {
   'documents.list.batch.tag-action': 'Tag',
   'documents.list.batch.trash-action': 'Trash',
   'documents.list.batch.error': 'The batch operation failed. Please try again.',
+  'documents.list.batch.reprocess.confirm.title': 'Reprocess documents',
+  'documents.list.batch.reprocess.confirm.description':
+    'Reprocess {{ count }} selected {{ count, =1:document, documents }}? Content will be re-extracted and tagging rules re-applied. Manual changes to content will be lost. Processing runs in the background and may take a few minutes.',
+  'documents.list.batch.reprocess.success':
+    'Queued {{ count }} {{ count, =1:document, documents }} for reprocessing.',
+  'documents.list.batch.reprocess.partial':
+    'Queued {{ queued }} documents. {{ remaining }} were not queued because reprocessing failed.',
+  'documents.list.batch.reprocess.rate-limited':
+    'Queued {{ queued }} documents. The rate limit was reached; {{ remaining }} were not queued.',
   'documents.list.batch.select-all-matching': 'Select all {{ count }} matching this search',
   'documents.list.batch.select-all': 'Select all {{ count }} {{ count, =1:document, documents }}',
   'documents.list.batch.all-matching-selected':

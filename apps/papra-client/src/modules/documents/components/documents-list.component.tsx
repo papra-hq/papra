@@ -47,6 +47,7 @@ const selectionColumn: ColumnDef<Document> = {
 
     return (
       <Checkbox
+        disabled={props.table.options.enableRowSelection === false}
         checked={props.table.getIsAllPageRowsSelected()}
         indeterminate={
           props.table.getIsSomePageRowsSelected() && !props.table.getIsAllPageRowsSelected()
@@ -63,6 +64,7 @@ const selectionColumn: ColumnDef<Document> = {
 
     return (
       <Checkbox
+        disabled={!props.row.getCanSelect()}
         checked={props.row.getIsSelected()}
         onChange={(value) => props.row.toggleSelected(value)}
         aria-label={t('documents.list.select.row')}
@@ -162,6 +164,7 @@ export const DocumentsPaginatedList: Component<{
   extraColumns?: ColumnDef<Document>[];
   showPagination?: boolean;
   enableBatchSelection?: boolean;
+  batchSelectionDisabled?: boolean;
   getRowSelection?: Accessor<RowSelectionState>;
   setRowSelection?: Setter<RowSelectionState>;
   getSorting?: Accessor<SortingState>;
@@ -222,7 +225,9 @@ export const DocumentsPaginatedList: Component<{
     onPaginationChange: props.setPagination,
     onRowSelectionChange: props.setRowSelection,
     onSortingChange: props.setSorting,
-    enableRowSelection: props.enableBatchSelection ?? false,
+    get enableRowSelection() {
+      return Boolean(props.enableBatchSelection && !props.batchSelectionDisabled);
+    },
     enableSorting: Boolean(props.setSorting),
     state: {
       get pagination() {
@@ -313,6 +318,7 @@ export const DocumentsPaginatedList: Component<{
                   {t('common.tables.rows-per-page')}
                 </p>
                 <Select
+                  disabled={props.batchSelectionDisabled}
                   value={table.getState().pagination.pageSize}
                   onChange={(value) => value && table.setPageSize(value)}
                   options={[15, 50, 100]}
@@ -338,7 +344,7 @@ export const DocumentsPaginatedList: Component<{
                   variant="outline"
                   class="flex size-8 p-0"
                   onClick={() => table.setPageIndex(0)}
-                  disabled={!table.getCanPreviousPage()}
+                  disabled={props.batchSelectionDisabled || !table.getCanPreviousPage()}
                 >
                   <div class="size-4 i-tabler-chevrons-left" />
                 </Button>
@@ -348,7 +354,7 @@ export const DocumentsPaginatedList: Component<{
                   size="icon"
                   class="size-8"
                   onClick={() => table.previousPage()}
-                  disabled={!table.getCanPreviousPage()}
+                  disabled={props.batchSelectionDisabled || !table.getCanPreviousPage()}
                 >
                   <div class="size-4 i-tabler-chevron-left" />
                 </Button>
@@ -358,7 +364,7 @@ export const DocumentsPaginatedList: Component<{
                   size="icon"
                   class="size-8"
                   onClick={() => table.nextPage()}
-                  disabled={!table.getCanNextPage()}
+                  disabled={props.batchSelectionDisabled || !table.getCanNextPage()}
                 >
                   <div class="size-4 i-tabler-chevron-right" />
                 </Button>
@@ -368,7 +374,7 @@ export const DocumentsPaginatedList: Component<{
                   size="icon"
                   class="flex size-8"
                   onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                  disabled={!table.getCanNextPage()}
+                  disabled={props.batchSelectionDisabled || !table.getCanNextPage()}
                 >
                   <div class="size-4 i-tabler-chevrons-right" />
                 </Button>
