@@ -6,8 +6,10 @@ import { useParams } from '@solidjs/router';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/solid-query';
 import { createEffect, createMemo, createSignal, on, Show, Suspense } from 'solid-js';
 import { CreateDocumentViewModal } from '@/modules/document-views/components/document-view-modals';
+import { useConfig } from '@/modules/config/config.provider';
 import { useI18n } from '@/modules/i18n/i18n.provider';
 import { useConfirmModal } from '@/modules/shared/confirm';
+import { isRateLimitError } from '@/modules/shared/http/http-errors';
 import { createParamSynchronizedPagination } from '@/modules/shared/pagination/query-synchronized-pagination';
 import { queryClient } from '@/modules/shared/query/query-client';
 import { createParamSynchronizedSignal } from '@/modules/shared/signals/params';
@@ -26,7 +28,12 @@ import {
   standardActionsColumn,
   tagsColumn,
 } from '../components/documents-list.component';
-import { batchTrashDocuments, batchUpdateDocumentTags } from '../documents-batch.services';
+import {
+  batchReprocessDocuments,
+  batchTrashDocuments,
+  batchUpdateDocumentTags,
+  resolveReprocessDocumentIds,
+} from '../documents-batch.services';
 import {
   DEFAULT_DOCUMENT_SEARCH_SORT_FIELD,
   DEFAULT_DOCUMENT_SEARCH_SORT_ORDER,
@@ -38,6 +45,7 @@ import { fetchOrganizationDocuments } from '../documents.services';
 export const DocumentsPage: Component = () => {
   const params = useParams();
   const { t } = useI18n();
+  const { config } = useConfig();
   const { confirm } = useConfirmModal();
   const [getSearchQuery, setSearchQuery] = createParamSynchronizedSignal<string>({
     paramKey: 'query',
@@ -240,6 +248,58 @@ export const DocumentsPage: Component = () => {
     },
   }));
 
+  const reprocessMutation = useMutation(() => ({
+    mutationFn: async ({
+      organizationId,
+      filter,
+    }: {
+      organizationId: string;
+      filter: BatchTargetFilter;
+    }) => {
+      const documentIds = await resolveReprocessDocumentIds({ organizationId, filter });
+      return batchReprocessDocuments({ organizationId, documentIds });
+    },
+    onSuccess: ({ queuedIds, remainingIds, error }, variables) => {
+      if (params.organizationId !== variables.organizationId) return;
+      if (JSON.stringify(getBatchFilter()) === JSON.stringify(variables.filter)) {
+        setSelectAllMatchingQuery(false);
+        setInternalRowSelection(Object.fromEntries(remainingIds.map((id) => [id, true])));
+      }
+      if (remainingIds.length > 0) {
+        createToast({
+          type: 'error',
+          message: t(
+            isRateLimitError({ error })
+              ? 'documents.list.batch.reprocess.rate-limited'
+              : 'documents.list.batch.reprocess.partial',
+            { queued: queuedIds.length, remaining: remainingIds.length },
+          ),
+        });
+      } else {
+        createToast({
+          type: 'success',
+          message: t('documents.list.batch.reprocess.success', { count: queuedIds.length }),
+        });
+      }
+    },
+    onError: () => createToast({ type: 'error', message: t('documents.list.batch.error') }),
+  }));
+
+  async function handleBatchReprocess() {
+    const filter = getBatchFilter();
+    if (!filter) return;
+    const organizationId = params.organizationId;
+    const confirmed = await confirm({
+      title: t('documents.list.batch.reprocess.confirm.title'),
+      message: t('documents.list.batch.reprocess.confirm.description', {
+        count: getEffectiveCount(),
+      }),
+      confirmButton: { text: t('documents.reprocess.confirm.submit') },
+      cancelButton: { text: t('documents.actions.cancel') },
+    });
+    if (confirmed) reprocessMutation.mutate({ organizationId, filter });
+  }
+
   const showToolbar = () => getSelectedIds().length > 0 || getSelectAllMatchingQuery();
 
   async function handleBatchTrash() {
@@ -373,6 +433,7 @@ export const DocumentsPage: Component = () => {
                       variant="link"
                       size="sm"
                       class="h-auto p-0"
+                      disabled={reprocessMutation.isPending}
                       onClick={() => setSelectAllMatchingQuery(true)}
                     >
                       <Show
@@ -389,11 +450,27 @@ export const DocumentsPage: Component = () => {
                   </Show>
 
                   <div class="flex items-center gap-2 ml-auto">
+                    <Show when={config.documents.isReprocessingEnabled}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleBatchReprocess}
+                        isLoading={reprocessMutation.isPending}
+                        disabled={tagMutation.isPending || trashMutation.isPending}
+                      >
+                        <div class="i-tabler-refresh size-4 mr-2" />
+                        {t('documents.reprocess.action')}
+                      </Button>
+                    </Show>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setTagDialogOpen(true)}
-                      disabled={tagMutation.isPending || trashMutation.isPending}
+                      disabled={
+                        tagMutation.isPending ||
+                        trashMutation.isPending ||
+                        reprocessMutation.isPending
+                      }
                     >
                       <div class="i-tabler-tag size-4 mr-2" />
                       {t('documents.list.batch.tag-action')}
@@ -404,7 +481,7 @@ export const DocumentsPage: Component = () => {
                       size="sm"
                       onClick={handleBatchTrash}
                       isLoading={trashMutation.isPending}
-                      disabled={tagMutation.isPending}
+                      disabled={tagMutation.isPending || reprocessMutation.isPending}
                       class="text-red-500 hover:text-red-600"
                     >
                       <div class="i-tabler-trash size-4 mr-2" />
@@ -416,7 +493,11 @@ export const DocumentsPage: Component = () => {
                       size="icon"
                       class="size-8"
                       onClick={clearSelection}
-                      disabled={tagMutation.isPending || trashMutation.isPending}
+                      disabled={
+                        tagMutation.isPending ||
+                        trashMutation.isPending ||
+                        reprocessMutation.isPending
+                      }
                       aria-label={t('documents.list.batch.clear')}
                     >
                       <div class="i-tabler-x size-4" />
@@ -439,7 +520,7 @@ export const DocumentsPage: Component = () => {
               documentsCount={documentsQuery.data?.documentsCount ?? 0}
               getPagination={getPagination}
               setPagination={setPagination}
-              enableBatchSelection
+              enableBatchSelection={!reprocessMutation.isPending}
               getRowSelection={getRowSelection}
               setRowSelection={setRowSelection}
               getSorting={getSorting}
