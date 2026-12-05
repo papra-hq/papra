@@ -5,9 +5,19 @@ export async function updateDocumentViewSortAndCache(
   params: Parameters<typeof updateDocumentViewSort>[0],
 ) {
   const result = await updateDocumentViewSort(params);
-  queryClient.setQueryData(
+  queryClient.setQueryData<typeof result>(
     ['organizations', params.organizationId, 'document-views', params.documentViewId],
-    result,
+    (current) =>
+      current?.documentView
+        ? {
+            ...current,
+            documentView: {
+              ...current.documentView,
+              sortField: result.documentView.sortField,
+              sortOrder: result.documentView.sortOrder,
+            },
+          }
+        : result,
   );
   return result;
 }
