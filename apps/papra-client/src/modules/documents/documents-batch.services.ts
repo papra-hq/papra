@@ -34,6 +34,20 @@ export async function resolveReprocessDocumentIds({
   return ids;
 }
 
+export async function prepareReprocessSelection({
+  organizationId,
+  filter,
+  confirm,
+}: {
+  organizationId: string;
+  filter: BatchTargetFilter;
+  confirm: (count: number) => Promise<boolean>;
+}): Promise<string[] | undefined> {
+  const ids = await resolveReprocessDocumentIds({ organizationId, filter });
+  if (ids.length === 0) throw new Error('No documents selected');
+  return (await confirm(ids.length)) ? ids : undefined;
+}
+
 export async function batchReprocessDocuments({
   organizationId,
   documentIds,

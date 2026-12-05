@@ -32,7 +32,7 @@ import {
   batchReprocessDocuments,
   batchTrashDocuments,
   batchUpdateDocumentTags,
-  resolveReprocessDocumentIds,
+  prepareReprocessSelection,
 } from '../documents-batch.services';
 import {
   DEFAULT_DOCUMENT_SEARCH_SORT_FIELD,
@@ -56,6 +56,7 @@ export const DocumentsPage: Component = () => {
   const [getRowSelection, setInternalRowSelection] = createSignal<RowSelectionState>({});
   const [getSelectAllMatchingQuery, setSelectAllMatchingQuery] = createSignal(false);
   const [getTagDialogOpen, setTagDialogOpen] = createSignal(false);
+  const [getIsPreparingReprocess, setIsPreparingReprocess] = createSignal(false);
 
   const [getSortField, setSortField] = createParamSynchronizedSignal<DocumentSearchSortField>({
     paramKey: 'sortField',
@@ -251,12 +252,12 @@ export const DocumentsPage: Component = () => {
   const reprocessMutation = useMutation(() => ({
     mutationFn: async ({
       organizationId,
-      filter,
+      documentIds,
     }: {
       organizationId: string;
       filter: BatchTargetFilter;
+      documentIds: string[];
     }) => {
-      const documentIds = await resolveReprocessDocumentIds({ organizationId, filter });
       return batchReprocessDocuments({ organizationId, documentIds });
     },
     onSuccess: ({ queuedIds, remainingIds, error }, variables) => {
@@ -282,22 +283,36 @@ export const DocumentsPage: Component = () => {
         });
       }
     },
-    onError: () => createToast({ type: 'error', message: t('documents.list.batch.error') }),
   }));
 
+  const getIsReprocessing = () => getIsPreparingReprocess() || reprocessMutation.isPending;
+
   async function handleBatchReprocess() {
+    if (getIsReprocessing()) return;
     const filter = getBatchFilter();
     if (!filter) return;
     const organizationId = params.organizationId;
-    const confirmed = await confirm({
-      title: t('documents.list.batch.reprocess.confirm.title'),
-      message: t('documents.list.batch.reprocess.confirm.description', {
-        count: getEffectiveCount(),
-      }),
-      confirmButton: { text: t('documents.reprocess.confirm.submit') },
-      cancelButton: { text: t('documents.actions.cancel') },
-    });
-    if (confirmed) reprocessMutation.mutate({ organizationId, filter });
+    setIsPreparingReprocess(true);
+    try {
+      const documentIds = await prepareReprocessSelection({
+        organizationId,
+        filter,
+        confirm: async (count) =>
+          confirm({
+            title: t('documents.list.batch.reprocess.confirm.title'),
+            message: t('documents.list.batch.reprocess.confirm.description', { count }),
+            confirmButton: { text: t('documents.reprocess.confirm.submit') },
+            cancelButton: { text: t('documents.actions.cancel') },
+          }),
+      });
+      if (documentIds && params.organizationId === organizationId) {
+        await reprocessMutation.mutateAsync({ organizationId, filter, documentIds });
+      }
+    } catch {
+      createToast({ type: 'error', message: t('documents.list.batch.error') });
+    } finally {
+      setIsPreparingReprocess(false);
+    }
   }
 
   const showToolbar = () => getSelectedIds().length > 0 || getSelectAllMatchingQuery();
@@ -345,6 +360,7 @@ export const DocumentsPage: Component = () => {
                     name="search"
                     placeholder={t('documents.list.search.placeholder')}
                     value={getSearchQuery()}
+                    disabled={getIsReprocessing()}
                     onInput={(e) => setSearchQuery(e.currentTarget.value)}
                     class="pr-9"
                     autofocus
@@ -356,7 +372,7 @@ export const DocumentsPage: Component = () => {
                     variant="ghost"
                     size="icon"
                     class="size-6 ml--8"
-                    disabled={documentsQuery.isFetching}
+                    disabled={documentsQuery.isFetching || getIsReprocessing()}
                     onClick={() => setSearchQuery('')}
                     aria-label={documentsQuery.isFetching ? 'Loading' : 'Clear search'}
                   >
@@ -433,7 +449,7 @@ export const DocumentsPage: Component = () => {
                       variant="link"
                       size="sm"
                       class="h-auto p-0"
-                      disabled={reprocessMutation.isPending}
+                      disabled={getIsReprocessing()}
                       onClick={() => setSelectAllMatchingQuery(true)}
                     >
                       <Show
@@ -455,7 +471,7 @@ export const DocumentsPage: Component = () => {
                         variant="outline"
                         size="sm"
                         onClick={handleBatchReprocess}
-                        isLoading={reprocessMutation.isPending}
+                        isLoading={getIsReprocessing()}
                         disabled={tagMutation.isPending || trashMutation.isPending}
                       >
                         <div class="i-tabler-refresh size-4 mr-2" />
@@ -467,9 +483,7 @@ export const DocumentsPage: Component = () => {
                       size="sm"
                       onClick={() => setTagDialogOpen(true)}
                       disabled={
-                        tagMutation.isPending ||
-                        trashMutation.isPending ||
-                        reprocessMutation.isPending
+                        tagMutation.isPending || trashMutation.isPending || getIsReprocessing()
                       }
                     >
                       <div class="i-tabler-tag size-4 mr-2" />
@@ -481,7 +495,7 @@ export const DocumentsPage: Component = () => {
                       size="sm"
                       onClick={handleBatchTrash}
                       isLoading={trashMutation.isPending}
-                      disabled={tagMutation.isPending || reprocessMutation.isPending}
+                      disabled={tagMutation.isPending || getIsReprocessing()}
                       class="text-red-500 hover:text-red-600"
                     >
                       <div class="i-tabler-trash size-4 mr-2" />
@@ -494,9 +508,7 @@ export const DocumentsPage: Component = () => {
                       class="size-8"
                       onClick={clearSelection}
                       disabled={
-                        tagMutation.isPending ||
-                        trashMutation.isPending ||
-                        reprocessMutation.isPending
+                        tagMutation.isPending || trashMutation.isPending || getIsReprocessing()
                       }
                       aria-label={t('documents.list.batch.clear')}
                     >
@@ -521,7 +533,7 @@ export const DocumentsPage: Component = () => {
               getPagination={getPagination}
               setPagination={setPagination}
               enableBatchSelection
-              batchSelectionDisabled={reprocessMutation.isPending}
+              batchSelectionDisabled={getIsReprocessing()}
               getRowSelection={getRowSelection}
               setRowSelection={setRowSelection}
               getSorting={getSorting}

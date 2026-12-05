@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { batchReprocessDocuments, resolveReprocessDocumentIds } from './documents-batch.services';
+import {
+  batchReprocessDocuments,
+  prepareReprocessSelection,
+  resolveReprocessDocumentIds,
+} from './documents-batch.services';
 import { fetchOrganizationDocuments, reprocessDocument } from './documents.services';
 
 vi.mock('./documents.services', () => ({
@@ -10,6 +14,44 @@ vi.mock('../shared/http/api-client', () => ({ apiClient: vi.fn() }));
 
 describe('batch reprocessing', () => {
   beforeEach(() => vi.resetAllMocks());
+
+  it('queues only the snapshot shown at confirmation even if new matches appear', async () => {
+    const first = [{ id: 'a' }, { id: 'b' }];
+    vi.mocked(fetchOrganizationDocuments).mockResolvedValueOnce({
+      documents: first,
+      documentsCount: 2,
+    } as Awaited<ReturnType<typeof fetchOrganizationDocuments>>);
+    const confirm = vi.fn(async (count: number) => {
+      expect(count).toBe(2);
+      vi.mocked(fetchOrganizationDocuments).mockResolvedValue({
+        documents: [...first, { id: 'c' }],
+        documentsCount: 3,
+      } as Awaited<ReturnType<typeof fetchOrganizationDocuments>>);
+      return true;
+    });
+    const ids = await prepareReprocessSelection({
+      organizationId: 'org_1',
+      filter: { query: 'tag:invoice' },
+      confirm,
+    });
+    await batchReprocessDocuments({ organizationId: 'org_1', documentIds: ids! });
+    expect(reprocessDocument).toHaveBeenCalledTimes(2);
+    expect(reprocessDocument).not.toHaveBeenCalledWith({
+      organizationId: 'org_1',
+      documentId: 'c',
+    });
+    expect(fetchOrganizationDocuments).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not return a snapshot when confirmation is cancelled', async () => {
+    const ids = await prepareReprocessSelection({
+      organizationId: 'org_1',
+      filter: { documentIds: ['a'] },
+      confirm: async () => false,
+    });
+    expect(ids).toBeUndefined();
+    expect(reprocessDocument).not.toHaveBeenCalled();
+  });
 
   it('queues each selected document exactly once', async () => {
     vi.mocked(reprocessDocument).mockResolvedValue(undefined);

@@ -318,6 +318,7 @@ export const DocumentsPaginatedList: Component<{
                   {t('common.tables.rows-per-page')}
                 </p>
                 <Select
+                  disabled={props.batchSelectionDisabled}
                   value={table.getState().pagination.pageSize}
                   onChange={(value) => value && table.setPageSize(value)}
                   options={[15, 50, 100]}
@@ -343,7 +344,7 @@ export const DocumentsPaginatedList: Component<{
                   variant="outline"
                   class="flex size-8 p-0"
                   onClick={() => table.setPageIndex(0)}
-                  disabled={!table.getCanPreviousPage()}
+                  disabled={props.batchSelectionDisabled || !table.getCanPreviousPage()}
                 >
                   <div class="size-4 i-tabler-chevrons-left" />
                 </Button>
@@ -353,7 +354,7 @@ export const DocumentsPaginatedList: Component<{
                   size="icon"
                   class="size-8"
                   onClick={() => table.previousPage()}
-                  disabled={!table.getCanPreviousPage()}
+                  disabled={props.batchSelectionDisabled || !table.getCanPreviousPage()}
                 >
                   <div class="size-4 i-tabler-chevron-left" />
                 </Button>
@@ -363,7 +364,7 @@ export const DocumentsPaginatedList: Component<{
                   size="icon"
                   class="size-8"
                   onClick={() => table.nextPage()}
-                  disabled={!table.getCanNextPage()}
+                  disabled={props.batchSelectionDisabled || !table.getCanNextPage()}
                 >
                   <div class="size-4 i-tabler-chevron-right" />
                 </Button>
@@ -373,7 +374,7 @@ export const DocumentsPaginatedList: Component<{
                   size="icon"
                   class="flex size-8"
                   onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                  disabled={!table.getCanNextPage()}
+                  disabled={props.batchSelectionDisabled || !table.getCanNextPage()}
                 >
                   <div class="size-4 i-tabler-chevrons-right" />
                 </Button>
