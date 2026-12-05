@@ -35,11 +35,11 @@ import {
 } from '@/modules/ui/components/dropdown-menu';
 import { createToast } from '@/modules/ui/components/sonner';
 import { UpdateDocumentViewModal } from '../components/document-view-modals';
+import { updateDocumentViewSortAndCache } from '../document-view-sort';
 import {
   deleteDocumentView,
   fetchDocumentView,
   fetchDocumentViewDocuments,
-  updateDocumentViewSort,
 } from '../document-views.services';
 
 export const DocumentViewPage: Component = () => {
@@ -133,7 +133,7 @@ export const DocumentViewPage: Component = () => {
     setPagination((pagination) => ({ ...pagination, pageIndex: 0 }));
     sortUpdates = sortUpdates.then(async () => {
       try {
-        await updateDocumentViewSort({
+        await updateDocumentViewSortAndCache({
           organizationId,
           documentViewId: viewId,
           sortField: field,
