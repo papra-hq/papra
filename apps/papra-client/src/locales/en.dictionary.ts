@@ -388,7 +388,7 @@ export const translations = {
   'documents.list.batch.error': 'The batch operation failed. Please try again.',
   'documents.list.batch.reprocess.confirm.title': 'Reprocess documents',
   'documents.list.batch.reprocess.confirm.description':
-    'Reprocess {{ count }} selected {{ count, =1:document, documents }}?',
+    'Reprocess {{ count }} selected {{ count, =1:document, documents }}? Content will be re-extracted and tagging rules re-applied. Manual changes to content will be lost. Processing runs in the background and may take a few minutes.',
   'documents.list.batch.reprocess.success':
     'Queued {{ count }} {{ count, =1:document, documents }} for reprocessing.',
   'documents.list.batch.reprocess.partial':

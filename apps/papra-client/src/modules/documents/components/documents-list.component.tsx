@@ -47,6 +47,7 @@ const selectionColumn: ColumnDef<Document> = {
 
     return (
       <Checkbox
+        disabled={props.table.options.enableRowSelection === false}
         checked={props.table.getIsAllPageRowsSelected()}
         indeterminate={
           props.table.getIsSomePageRowsSelected() && !props.table.getIsAllPageRowsSelected()
@@ -63,6 +64,7 @@ const selectionColumn: ColumnDef<Document> = {
 
     return (
       <Checkbox
+        disabled={!props.row.getCanSelect()}
         checked={props.row.getIsSelected()}
         onChange={(value) => props.row.toggleSelected(value)}
         aria-label={t('documents.list.select.row')}
@@ -162,6 +164,7 @@ export const DocumentsPaginatedList: Component<{
   extraColumns?: ColumnDef<Document>[];
   showPagination?: boolean;
   enableBatchSelection?: boolean;
+  batchSelectionDisabled?: boolean;
   getRowSelection?: Accessor<RowSelectionState>;
   setRowSelection?: Setter<RowSelectionState>;
   getSorting?: Accessor<SortingState>;
@@ -222,7 +225,9 @@ export const DocumentsPaginatedList: Component<{
     onPaginationChange: props.setPagination,
     onRowSelectionChange: props.setRowSelection,
     onSortingChange: props.setSorting,
-    enableRowSelection: props.enableBatchSelection ?? false,
+    get enableRowSelection() {
+      return Boolean(props.enableBatchSelection && !props.batchSelectionDisabled);
+    },
     enableSorting: Boolean(props.setSorting),
     state: {
       get pagination() {

@@ -520,7 +520,8 @@ export const DocumentsPage: Component = () => {
               documentsCount={documentsQuery.data?.documentsCount ?? 0}
               getPagination={getPagination}
               setPagination={setPagination}
-              enableBatchSelection={!reprocessMutation.isPending}
+              enableBatchSelection
+              batchSelectionDisabled={reprocessMutation.isPending}
               getRowSelection={getRowSelection}
               setRowSelection={setRowSelection}
               getSorting={getSorting}
