@@ -341,6 +341,11 @@ export const translations = {
     'Are you sure you want to cancel this invitation?',
   'organizations.invitations.cancel.confirm': 'Cancel invitation',
   'organizations.invitations.cancel.cancel': 'Cancel',
+  'organizations.invitations.delete.title': 'Delete invitation',
+  'organizations.invitations.delete.description':
+    'Are you sure you want to permanently delete this cancelled invitation? This cannot be undone.',
+  'organizations.invitations.delete.confirm': 'Delete invitation',
+  'organizations.invitations.delete.cancel': 'Cancel',
   'organizations.invitations.resend.title': 'Resend invitation',
   'organizations.invitations.resend.description':
     'Are you sure you want to resend this invitation? This will send a new email to the recipient.',

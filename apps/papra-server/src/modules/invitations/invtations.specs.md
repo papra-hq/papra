@@ -4,6 +4,7 @@ Privileged members of an organization (owner or admin) can invite other users to
 
 - Invitations are valid for 7 days (configurable)
 - Invitations can be cancelled by a privileged member of the organization.
+- Cancelled invitations can be permanently deleted by a privileged member of the organization.
 - Invitations can be rejected by the recipient.
 - Invitations can be accepted by the recipient.
 - Invitations that are expired, cancelled or rejected can be resend by a privileged member of the organization.

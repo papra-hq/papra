@@ -54,3 +54,10 @@ export async function cancelInvitation({ invitationId }: { invitationId: string 
     method: 'POST',
   });
 }
+
+export async function deleteInvitation({ invitationId }: { invitationId: string }) {
+  await apiClient({
+    path: `/api/invitations/${invitationId}`,
+    method: 'DELETE',
+  });
+}

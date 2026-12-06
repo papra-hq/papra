@@ -15,7 +15,11 @@ import {
 import { For, Match, onMount, Show, Switch } from 'solid-js';
 import { RelativeTime } from '@/modules/i18n/components/RelativeTime';
 import { useI18n } from '@/modules/i18n/i18n.provider';
-import { cancelInvitation, resendInvitation } from '@/modules/invitations/invitations.services';
+import {
+  cancelInvitation,
+  deleteInvitation,
+  resendInvitation,
+} from '@/modules/invitations/invitations.services';
 import { useConfirmModal } from '@/modules/shared/confirm';
 import { queryClient } from '@/modules/shared/query/query-client';
 import { Badge } from '@/modules/ui/components/badge';
@@ -64,6 +68,15 @@ const InvitationActions: Component<{ invitation: OrganizationInvitation }> = (pr
     },
   }));
 
+  const deleteMutation = useMutation(() => ({
+    mutationFn: async (invitationId: string) => deleteInvitation({ invitationId }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['organizations', props.invitation.organizationId, 'invitations'],
+      });
+    },
+  }));
+
   const resendMutation = useMutation(() => ({
     mutationFn: async (invitationId: string) => resendInvitation({ invitationId }),
     onSuccess: async () => {
@@ -91,6 +104,26 @@ const InvitationActions: Component<{ invitation: OrganizationInvitation }> = (pr
     }
 
     cancelMutation.mutate(props.invitation.id);
+  };
+
+  const handleDelete = async () => {
+    const isConfirmed = await confirm({
+      title: t('organizations.invitations.delete.title'),
+      message: t('organizations.invitations.delete.description'),
+      confirmButton: {
+        text: t('organizations.invitations.delete.confirm'),
+        variant: 'destructive',
+      },
+      cancelButton: {
+        text: t('organizations.invitations.delete.cancel'),
+      },
+    });
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    deleteMutation.mutate(props.invitation.id);
   };
 
   const handleResend = async () => {
@@ -136,15 +169,28 @@ const InvitationActions: Component<{ invitation: OrganizationInvitation }> = (pr
           ] as OrganizationInvitationStatus[]
         ).includes(props.invitation.status)}
       >
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={handleResend}
-          disabled={resendMutation.isPending}
-        >
-          <div class="i-tabler-refresh size-4 mr-2" />
-          {t('organizations.invitations.resend')}
-        </Button>
+        <div class="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleResend}
+            disabled={resendMutation.isPending}
+          >
+            <div class="i-tabler-refresh size-4 mr-2" />
+            {t('organizations.invitations.resend')}
+          </Button>
+          <Show when={props.invitation.status === ORGANIZATION_INVITATION_STATUS.CANCELLED}>
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={deleteMutation.isPending}
+            >
+              <div class="i-tabler-trash size-4 mr-2" />
+              {t('organizations.invitations.delete.confirm')}
+            </Button>
+          </Show>
+        </div>
       </Match>
     </Switch>
   );
