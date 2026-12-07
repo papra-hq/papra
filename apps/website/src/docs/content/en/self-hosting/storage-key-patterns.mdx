@@ -1,0 +1,270 @@
+---
+title: Storage key patterns
+description: Configure file paths in your storage backend, handle naming conflicts, and choose when to synchronize keys with document metadata.
+---
+
+Storage key patterns are available starting with Papra v26.3.0.
+
+When a document is uploaded to Papra, the system generates a **storage key** that determines where and how the file is stored in the underlying storage backend (filesystem, S3, Azure Blob Storage, etc.). By default, Papra uses a legacy system that generates opaque storage keys based on the document ID. With storage key patterns, you can define a human-readable, customizable naming scheme for your stored files.
+
+## How It Works
+
+A **storage key pattern** is a string template containing **expressions** enclosed in double curly braces (`{{ }}`). When a document is uploaded, each expression is evaluated using the document's metadata and replaced with the resulting value.
+
+For example, the default pattern:
+
+```
+{{organization.id}}/{{document.name}}
+```
+
+For a document named `invoice-2025.pdf` in organization `org_123456789012345678901234`, this produces:
+
+```
+org_123456789012345678901234/invoice-2025.pdf
+```
+
+### Storage Key Persistence
+
+The generated storage key is stored in the database alongside each document record. By default, **changing the pattern configuration only affects newly uploaded documents**. Existing documents retain their original storage keys unless you enable synchronization or explicitly migrate them.
+
+Use the [storage migration guide](/docs/self-hosting/migrate-document-storage) to reprocess existing documents in bulk or move them to another storage backend.
+
+## Enabling Storage Key Patterns
+
+At the moment, Papra uses the legacy storage key system for backward compatibility. To enable the new pattern-based system, set the following environment variable:
+
+```bash
+DOCUMENT_STORAGE_USE_LEGACY_STORAGE_KEY_DEFINITION_SYSTEM=false
+```
+
+Then configure your desired pattern:
+
+```bash
+DOCUMENT_STORAGE_KEY_PATTERN={{organization.id}}/{{document.name}}
+```
+
+Switching to patterns does not break access to existing files: Papra continues to read each file from its stored key.
+
+### Synchronizing Storage Keys on Document Updates
+
+To reflect document renames in the underlying storage, enable synchronization alongside pattern-based storage:
+
+```bash
+DOCUMENT_STORAGE_USE_LEGACY_STORAGE_KEY_DEFINITION_SYSTEM=false
+DOCUMENT_STORAGE_KEY_PATTERN={{organization.id}}/{{document.name}}
+DOCUMENT_STORAGE_KEY_SYNC_ENABLED=true
+```
+
+The configuration option is `documentsStorage.pattern.isStorageKeySyncEnabled` and defaults to `false`. When enabled, qualifying document updates trigger pattern re-evaluation using the document's current metadata. Currently, synchronization is triggered by document name or document date changes. Papra copies the stored file to the new key, updates its database reference, and removes the old file. Encrypted files retain their encryption metadata.
+
+Enabling synchronization does not immediately move existing files: it applies to subsequent updates that trigger synchronization.
+
+When synchronization is triggered, all expressions are re-evaluated, including `{{currentDate.*}}` and `{{random}}`. These expressions do not trigger synchronization on their own. Synchronization runs asynchronously on a best-effort basis; failures are logged without automatic retries. Failed copies or database updates retain the original file, while failed old-file cleanup leaves the new key usable.
+
+### Docker Compose Example
+
+Add these settings to the Papra service's existing environment in your [Compose configuration](/docs/self-hosting/installation/docker-compose):
+
+```yaml title="docker-compose.yml"
+services:
+  papra:
+    environment:
+      DOCUMENT_STORAGE_USE_LEGACY_STORAGE_KEY_DEFINITION_SYSTEM: "false"
+      DOCUMENT_STORAGE_KEY_PATTERN: "{{organization.id}}/{{document.name}}"
+```
+
+## Pattern Syntax
+
+A pattern is a string that can contain:
+
+- **Literal text**: Any text outside of `{{ }}` is kept as-is (e.g., path separators `/`, prefixes, etc.)
+- **Expressions**: Placeholders enclosed in `{{` and `}}` that are evaluated at upload time
+- **Transformers**: Optional functions applied to expression values using the pipe `|` operator
+
+The general syntax for an expression with transformers is:
+
+```
+{{expression | transformer1 | transformer2 arg1 arg2}}
+```
+
+Multiple transformers can be chained, and each transformer receives the output of the previous one.
+
+## Available Expressions
+
+| Expression | Description | Example Output |
+|-----------|-------------|----------------|
+| `document.id` | The unique document identifier | `doc_123456789012345678901234` |
+| `document.name` | The document name (sanitized for safe filesystem use) | `invoice-2025.pdf` |
+| `document.date` | The document date in ISO 8601 format, or `no-date` when unset | `2025-06-15T00:00:00.000Z` |
+| `document.createdAt` | The document's creation timestamp in ISO 8601 format | `2025-06-15T14:30:00.000Z` |
+| `organization.id` | The organization identifier | `org_123456789012345678901234` |
+| `organization.name` | The current organization name (sanitized for safe filesystem use) | `Acme Finance` |
+| `currentDate` | The current date and time in ISO 8601 format | `2025-06-15T14:30:00.000Z` |
+| `currentDate.yyyy` | Current year (4 digits) | `2025` |
+| `currentDate.MM` | Current month (2 digits, zero-padded) | `06` |
+| `currentDate.dd` | Current day of month (2 digits, zero-padded) | `15` |
+| `currentDate.HH` | Current hour (2 digits, 24-hour, zero-padded) | `14` |
+| `currentDate.mm` | Current minute (2 digits, zero-padded) | `30` |
+| `currentDate.ss` | Current second (2 digits, zero-padded) | `00` |
+| `currentDate.SSS` | Current millisecond (3 digits, zero-padded) | `000` |
+| `random` | A random 8-character alphanumeric string | `k9x2m4pq` |
+
+Example:
+```
+{{organization.id}}/{{currentDate.yyyy}}/{{currentDate.MM}}/{{document.name}}
+
+# Result: org_123456789012345678901234/2025/06/invoice-2025.pdf
+```
+
+The `document.name` and `organization.name` expressions replace unsafe filesystem characters with underscores (`_`).
+
+### Organization Names and Renames
+
+Use `organization.name` for readable organization folders. Organization names are not unique, so include `organization.id` to keep folders distinct:
+
+```bash
+DOCUMENT_STORAGE_KEY_PATTERN={{organization.id}}-{{organization.name}}/{{document.name}}
+```
+
+Renaming an organization does not move its existing documents, even when storage-key synchronization is enabled. Their persisted keys remain usable. New uploads use the current organization name. With synchronization enabled, a later document name or document date change re-evaluates the entire pattern and uses the current organization name too. An explicit [storage migration](/docs/self-hosting/migrate-document-storage) also uses the current name.
+
+Papra looks up the organization name only when the pattern references `organization.name`.
+
+## Available Transformers
+
+Both `document.date` and `document.createdAt` support the `formatDate` transformer:
+
+```
+{{organization.id}}/{{document.date | formatDate "{yyyy}/{MM}"}}/{{document.name}}
+```
+
+If the document date is unset, the expression resolves to `no-date`, even with date formatting. Use `default` after formatting to customize the fallback, for example `{{document.date | formatDate | default "undated"}}`.
+
+The `document.createdAt` value stays fixed on subsequent storage-key synchronizations. When storage-key synchronization is enabled, setting, changing, or clearing the document date also triggers synchronization.
+
+Transformers modify the value of an expression. They are applied using the pipe (`|`) operator after the expression name.
+
+| Transformer | Arguments | Description | Example |
+|------------|-----------|-------------|---------|
+| `default` | Fallback value | Supplies a value when the expression is empty | `{{document.date \| default "undated"}}` |
+| `uppercase` | None | Converts the value to uppercase | `{{document.name \| uppercase}}` |
+| `lowercase` | None | Converts the value to lowercase | `{{document.name \| lowercase}}` |
+| `formatDate` | Optional format string (default: `{yyyy}-{MM}-{dd}`) | Formats a date value | `{{currentDate \| formatDate "{yyyy}/{MM}"}}` |
+| `padStart` | Target length, optional pad character (default: space) | Pads the start of the value | `{{currentDate.MM \| padStart 2 0}}` |
+| `padEnd` | Target length, optional pad character (default: space) | Pads the end of the value | `{{document.id \| padEnd 20 _}}` |
+
+### Transformer Chaining
+
+Transformers can be chained to apply multiple transformations in sequence:
+
+```
+{{document.name | lowercase | padEnd 20 _}}
+```
+
+### Transformer Arguments
+
+Arguments are space-separated after the transformer name. If an argument contains spaces, wrap it in double quotes:
+
+```
+{{currentDate | formatDate "{yyyy}-{MM}-{dd} {HH}-{mm}"}}
+```
+
+## Pattern Examples
+
+Here are some common patterns for different use cases:
+
+### Organize by Organization and Document Name (Default)
+
+```bash
+DOCUMENT_STORAGE_KEY_PATTERN={{organization.id}}/{{document.name}}
+# Result: org_abc123/invoice-2025.pdf
+```
+
+### Organize by Date
+
+```bash
+DOCUMENT_STORAGE_KEY_PATTERN={{currentDate.yyyy}}/{{currentDate.MM}}/{{document.name}}
+# Result: 2025/06/invoice-2025.pdf
+```
+
+### Organize by Date with Unique ID
+
+```bash
+DOCUMENT_STORAGE_KEY_PATTERN={{organization.id}}/{{currentDate.yyyy}}/{{currentDate.MM}}/{{document.id}}-{{document.name}}
+# Result: org_123456789012345678901234/2025/06/doc_123456789012345678901234-invoice-2025.pdf
+```
+
+## Conflict Resolution
+
+When using patterns that don't guarantee uniqueness (e.g., patterns based on `document.name` alone), two documents could generate the same storage key. Papra handles this automatically to prevent data loss using a two-stage conflict resolution mechanism.
+
+### Stage 1: Incremental Suffix
+
+When a storage key already exists, Papra appends an incrementing numeric suffix before the file extension:
+
+```
+org_abc123/invoice.pdf       # original (already exists)
+org_abc123/invoice_1.pdf     # first conflict
+org_abc123/invoice_2.pdf     # second conflict
+org_abc123/invoice_3.pdf     # third conflict
+...
+org_abc123/invoice_9.pdf     # ninth conflict (default max)
+```
+
+The suffix is inserted before the file extension and after the file name, separated by an underscore. For files without an extension, the suffix is appended at the end (e.g., `README` becomes `README_1`).
+
+By default, up to **9 incremental suffix attempts** are made (configurable, see below). This means a total of **10 possible slots** for a given storage key: the original plus 9 suffixed variants.
+
+### Stage 2: Random Suffix Fallback
+
+If all incremental suffix attempts are exhausted (i.e., all 10 slots are taken), Papra falls back to appending a random 8-character alphanumeric string as a suffix:
+
+```
+org_abc123/invoice_k9x2m4pq.pdf   # random suffix fallback
+```
+
+If the random suffix also collides, the upload fails rather than overwriting existing data. To avoid collisions, include `{{document.id}}` in the pattern.
+
+### Conflict Resolution Configuration
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `DOCUMENT_STORAGE_PATTERN_MAX_INCREMENTAL_SUFFIX_ATTEMPTS` | How many incremental suffixes to try (e.g., `_1`, `_2`, ...). Set to `0` to skip incremental suffixes entirely. | `9` |
+| `DOCUMENT_STORAGE_PATTERN_ENABLE_RANDOM_SUFFIX_FALLBACK` | Whether to try a random suffix if all incremental attempts are exhausted | `true` |
+
+### Disabling Conflict Resolution
+
+To reject uploads that would cause a storage key collision, set:
+```bash
+DOCUMENT_STORAGE_PATTERN_MAX_INCREMENTAL_SUFFIX_ATTEMPTS=0
+DOCUMENT_STORAGE_PATTERN_ENABLE_RANDOM_SUFFIX_FALLBACK=false
+```
+
+## Configuration Reference
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `DOCUMENT_STORAGE_USE_LEGACY_STORAGE_KEY_DEFINITION_SYSTEM` | Use the legacy, ID-based storage key. Set to `false` to enable patterns. | `true` |
+| `DOCUMENT_STORAGE_KEY_PATTERN` | The pattern template for generating storage keys | `{{organization.id}}/{{document.name}}` |
+| `DOCUMENT_STORAGE_KEY_SYNC_ENABLED` | Synchronize storage keys on document updates when pattern-based storage is enabled | `false` |
+| `DOCUMENT_STORAGE_PATTERN_MAX_INCREMENTAL_SUFFIX_ATTEMPTS` | Maximum number of incremental suffix attempts for conflict resolution | `9` |
+| `DOCUMENT_STORAGE_PATTERN_ENABLE_RANDOM_SUFFIX_FALLBACK` | Enable random suffix fallback when all incremental suffixes are exhausted | `true` |
+
+## Legacy System
+
+The legacy system uses the organization ID, an `originals` directory, and the unique document ID. It preserves the filename extension if present. For example, a PDF might be stored at `org_abc123/originals/doc_123456789012345678901234.pdf`. This scheme does not need conflict suffixes.
+
+To keep using the legacy system, either leave the configuration unchanged or explicitly set:
+
+```bash
+DOCUMENT_STORAGE_USE_LEGACY_STORAGE_KEY_DEFINITION_SYSTEM=true
+```
+
+## Pattern Validation
+
+Storage key patterns are validated at application startup. If a pattern contains an invalid expression or an unknown transformer, Papra will refuse to start and report the error. This prevents misconfigured patterns from causing issues at upload time.
+
+A pattern is invalid if:
+- It references an expression that does not exist (e.g., `{{unknown.field}}`)
+- It uses a transformer that does not exist (e.g., `{{document.name | nonexistent}}`)
+- It ends with a `/` (trailing slashes are not allowed)

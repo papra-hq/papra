@@ -1,0 +1,83 @@
+---
+title: Custom OAuth2 providers
+description: Register an OAuth2 or OpenID Connect client and add it as a sign-in option on your Papra instance.
+---
+
+import Steps from '../../../components/Steps.astro';
+import Tabs from '../../../components/Tabs.astro';
+import Tab from '../../../components/Tab.astro';
+
+Papra supports custom sign-in providers through the [Better Auth Generic OAuth plugin](https://www.better-auth.com/docs/plugins/generic-oauth). You'll need access to your provider's application settings and your Papra server configuration.
+
+## Connect a provider
+
+<Steps>
+
+1. Register an application with the provider. Choose a unique provider ID for Papra (for example, `company`) and register the exact redirect URI `https://papra.example.com/api/auth/oauth2/callback/company`, replacing the hostname and provider ID. Configure the scopes and obtain a client ID and client secret.
+
+2. On the Papra server, set `AUTH_PROVIDERS_CUSTOMS` to a JSON array. For OIDC, use the provider's discovery URL to look up endpoints automatically. For OAuth2 without discovery, specify all three endpoints explicitly.
+
+   <Tabs>
+     <Tab label="OpenID Connect">
+       ```bash
+       AUTH_PROVIDERS_CUSTOMS='[
+         {
+           "providerId": "company",
+           "providerName": "Company SSO",
+           "providerIconUrl": "https://api.iconify.design/tabler:login-2.svg",
+           "clientId": "your-client-id",
+           "clientSecret": "your-client-secret",
+           "type": "oidc",
+           "discoveryUrl": "https://id.example.com/.well-known/openid-configuration",
+           "scopes": ["openid", "profile", "email"]
+         }
+       ]'
+       ```
+     </Tab>
+     <Tab label="OAuth2">
+       ```bash
+       AUTH_PROVIDERS_CUSTOMS='[
+         {
+           "providerId": "company",
+           "providerName": "Company SSO",
+           "clientId": "your-client-id",
+           "clientSecret": "your-client-secret",
+           "type": "oauth2",
+           "authorizationUrl": "https://id.example.com/oauth2/authorize",
+           "tokenUrl": "https://id.example.com/oauth2/token",
+           "userInfoUrl": "https://id.example.com/oauth2/userinfo",
+           "scopes": ["profile", "email"]
+         }
+       ]'
+       ```
+     </Tab>
+   </Tabs>
+
+   To offer multiple providers, include more objects in the same array. Give each a distinct `providerId` and register its corresponding callback. Use HTTPS endpoints and keep client secrets out of source control.
+
+3. Apply the configuration and restart Papra. Open the sign-in page, choose the new option (shown as **Company SSO** in the examples), and sign in with a test account.
+
+</Steps>
+
+## Provider options
+
+| Field | Purpose |
+| --- | --- |
+| `providerId`, `providerName` | Unique ID used in the callback URL and name displayed on the sign-in page, respectively. |
+| `providerIconUrl` | Optional URL of an icon to display (remote image or data URL). |
+| `clientId`, `clientSecret` | Credentials for the application registered with the provider. |
+| `type` | `oidc` or `oauth2`. |
+| `discoveryUrl` | Discovery document URL; recommended for OIDC. |
+| `authorizationUrl`, `tokenUrl`, `userInfoUrl` | Authorization, token exchange and user profile endpoints when not using discovery. |
+| `scopes` | Array of scopes to request from the provider. |
+| `redirectURI` | Override the default callback URI if necessary. |
+| `responseType` | OAuth response type (default `code`). |
+| `prompt` | `select_account`, `consent`, `login`, or `none`. |
+| `pkce` | Set to `true` to use Proof Key for Code Exchange with a provider that supports it. |
+| `accessType` | Access type to include in the authorization request. |
+
+## Troubleshooting
+
+- **No new sign-in option:** Check that `AUTH_PROVIDERS_CUSTOMS` contains valid JSON, required fields are present, and IDs are unique. Verify that Papra restarted with the new environment.
+- **Authentication fails:** Check the registered redirect URI (including the provider ID), client credentials, scopes, and Papra logs. If email verification is required (`AUTH_IS_EMAIL_VERIFICATION_REQUIRED=true`), check that the test account's email is verified.
+- **Discovery fails:** Check that the provider supports OIDC discovery and the Papra server can reach its `discoveryUrl` and retrieve the configuration.

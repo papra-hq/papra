@@ -1,0 +1,156 @@
+---
+title: Document storage migration
+description: Preview and run a migration to move document files between storage backends, change the storage root, or apply a new key pattern.
+---
+
+import Steps from '../../../components/Steps.astro';
+import Tabs from '../../../components/Tabs.astro';
+import Tab from '../../../components/Tab.astro';
+
+Use `maintenance:migrate-document-storage` (Papra v26.3.0 or later) to copy documents to another storage backend or directory, or to apply a new [storage key pattern](/docs/self-hosting/storage-key-patterns) to existing files. If you only need to [encrypt existing documents](/docs/self-hosting/document-encryption#migrating-existing-documents-to-encrypted-format), use `maintenance:encrypt-all-documents` instead.
+
+## What the command changes
+
+The command reads records in batches, including documents in the trash. It streams one file at a time from its stored key to a key computed for the destination. It uses the source keys to decrypt encrypted files and the destination settings to decide whether to encrypt each copy. After writing the copy, it updates the **live database record** with the new storage key and encryption metadata.
+
+The database connection comes from the running environment. Source and destination storage settings also start from that environment; override only the settings that differ:
+
+| Option | Effect |
+| --- | --- |
+| `--from KEY=VALUE` | Override a source `DOCUMENT_STORAGE_*` setting. Repeat for each override. |
+| `--to KEY=VALUE` | Override a destination `DOCUMENT_STORAGE_*` setting. Repeat for each override. |
+| `--dry-run` | Iterate over the documents without reading or writing files or updating records. This does not test storage credentials or connectivity. |
+| `--delete-source` | Remove each source file after its copy and database update succeed. By default, source files are retained. |
+| `-h`, `--help` | Show the available options. |
+
+## Run a migration
+
+<Steps>
+
+1. **Back up the database, files, and encryption keys together.** Schedule a maintenance window, particularly for large collections. Keeping the original files is not a substitute for a database backup: migrated records will point at the destination.
+
+2. **Preview the migration.** This example moves a filesystem collection to S3 using credentials available to the process. Choose your installation method and supply your own settings:
+
+   <Tabs>
+     <Tab label="Docker Compose">
+       ```bash
+       docker compose exec papra pnpm maintenance:migrate-document-storage \
+         --from DOCUMENT_STORAGE_DRIVER=filesystem \
+         --to DOCUMENT_STORAGE_DRIVER=s3 \
+         --to DOCUMENT_STORAGE_S3_BUCKET_NAME=my-bucket \
+         --to DOCUMENT_STORAGE_S3_REGION=us-east-1 \
+         --dry-run
+       ```
+     </Tab>
+     <Tab label="Docker">
+       ```bash
+       docker exec -it papra pnpm maintenance:migrate-document-storage \
+         --from DOCUMENT_STORAGE_DRIVER=filesystem \
+         --to DOCUMENT_STORAGE_DRIVER=s3 \
+         --to DOCUMENT_STORAGE_S3_BUCKET_NAME=my-bucket \
+         --to DOCUMENT_STORAGE_S3_REGION=us-east-1 \
+         --dry-run
+       ```
+     </Tab>
+     <Tab label="From source">
+       From the Papra server directory:
+
+       ```bash
+       pnpm maintenance:migrate-document-storage \
+         --from DOCUMENT_STORAGE_DRIVER=filesystem \
+         --to DOCUMENT_STORAGE_DRIVER=s3 \
+         --to DOCUMENT_STORAGE_S3_BUCKET_NAME=my-bucket \
+         --to DOCUMENT_STORAGE_S3_REGION=us-east-1 \
+         --dry-run
+       ```
+     </Tab>
+   </Tabs>
+
+3. **Run the same command without `--dry-run`.** By default the script keeps the originals. Review the final succeeded/failed counts and any per-document errors before switching the instance to the destination.
+
+4. **Apply the destination settings to Papra and restart.** The `--to` overrides apply only to the maintenance command. Open and download migrated documents in Papra and verify a new upload before retiring the old backend.
+
+</Steps>
+
+## More migration examples
+
+Start with `--dry-run` in each case. Make sure both storage locations are accessible to the process (including any volume mounts or provider credentials).
+
+### Filesystem to encrypted S3
+
+This also sets a non-default source root. Supply the destination [key encryption key](/docs/self-hosting/document-encryption) securely in the shell variable `PAPRA_ENCRYPTION_KEY`:
+
+```bash
+docker compose exec papra pnpm maintenance:migrate-document-storage \
+  --from DOCUMENT_STORAGE_DRIVER=filesystem \
+  --from DOCUMENT_STORAGE_FILESYSTEM_ROOT=./app-data/documents \
+  --to DOCUMENT_STORAGE_DRIVER=s3 \
+  --to DOCUMENT_STORAGE_S3_BUCKET_NAME=my-papra-bucket \
+  --to DOCUMENT_STORAGE_S3_REGION=us-east-1 \
+  --to DOCUMENT_STORAGE_ENCRYPTION_IS_ENABLED=true \
+  --to "DOCUMENT_STORAGE_DOCUMENT_KEY_ENCRYPTION_KEYS=${PAPRA_ENCRYPTION_KEY:?Set PAPRA_ENCRYPTION_KEY}" \
+  --dry-run
+```
+
+Keep the destination encryption settings and key when updating the running instance.
+
+### S3 to Azure Blob Storage
+
+```bash
+docker compose exec papra pnpm maintenance:migrate-document-storage \
+  --from DOCUMENT_STORAGE_DRIVER=s3 \
+  --from DOCUMENT_STORAGE_S3_BUCKET_NAME=old-bucket \
+  --from DOCUMENT_STORAGE_S3_REGION=us-east-1 \
+  --to DOCUMENT_STORAGE_DRIVER=azure-blob \
+  --to DOCUMENT_STORAGE_AZURE_BLOB_ACCOUNT_NAME=myaccount \
+  --to DOCUMENT_STORAGE_AZURE_BLOB_CONTAINER_NAME=papra-documents \
+  --dry-run
+```
+
+### S3 to an S3-compatible service
+
+For Cloudflare R2, set the destination endpoint to your account's URL. For another service such as MinIO, use its endpoint and region instead.
+
+```bash
+docker compose exec papra pnpm maintenance:migrate-document-storage \
+  --from DOCUMENT_STORAGE_DRIVER=s3 \
+  --from DOCUMENT_STORAGE_S3_BUCKET_NAME=old-bucket \
+  --from DOCUMENT_STORAGE_S3_REGION=us-east-1 \
+  --to DOCUMENT_STORAGE_DRIVER=s3 \
+  --to DOCUMENT_STORAGE_S3_BUCKET_NAME=new-bucket \
+  --to DOCUMENT_STORAGE_S3_ENDPOINT=https://your-account-id.r2.cloudflarestorage.com \
+  --to DOCUMENT_STORAGE_S3_REGION=auto \
+  --dry-run
+```
+
+### Apply a new storage key pattern
+
+First configure the desired pattern in the environment where the command will run:
+
+```bash
+DOCUMENT_STORAGE_USE_LEGACY_STORAGE_KEY_DEFINITION_SYSTEM=false
+DOCUMENT_STORAGE_KEY_PATTERN={{organization.id}}/{{document.name}}
+```
+
+With the same backend on both sides, you don't need `--from` or `--to`: the command reads each file at its persisted key and computes a new key using the current pattern.
+
+```bash
+docker compose exec papra pnpm maintenance:migrate-document-storage --dry-run
+```
+
+### Change the filesystem root
+
+```bash
+docker compose exec papra pnpm maintenance:migrate-document-storage \
+  --from DOCUMENT_STORAGE_DRIVER=filesystem \
+  --from DOCUMENT_STORAGE_FILESYSTEM_ROOT=/old-volume/documents \
+  --to DOCUMENT_STORAGE_DRIVER=filesystem \
+  --to DOCUMENT_STORAGE_FILESYSTEM_ROOT=/new-volume/documents \
+  --dry-run
+```
+
+## Troubleshooting
+
+- **File already exists:** Storage drivers refuse to overwrite a file at the same path and key. Check that the source and destination resolve to distinct locations. For encryption alone, use the [in-place encryption procedure](/docs/self-hosting/document-encryption#migrating-existing-documents-to-encrypted-format).
+- **Some documents fail:** The script logs the document ID, name, key, and error and continues. Check permissions, connectivity, disk space, and credentials on both sides. Don't assume a second run will resume where the first stopped: some database records may already point at the destination. Use the backup if you need to return to a consistent starting point.
+- **Slow or interrupted migration:** Files are streamed sequentially; transfer time depends on file size and backend latency. Ensure the container and command session can run for the duration without timing out.
