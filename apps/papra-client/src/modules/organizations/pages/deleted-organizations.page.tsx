@@ -55,9 +55,9 @@ export const DeletedOrganizationsPage: Component = () => {
         variant="ghost"
         as={A}
         href="/organizations"
-        class="text-muted-foreground gap-2 ml--4"
+        class="text-muted-foreground gap-2 ms--4"
       >
-        <div class="i-tabler-arrow-left size-5" />
+        <div class="i-tabler-arrow-left size-5 rtl:-scale-x-100" />
         {t('organizations.list.back')}
       </Button>
 
@@ -85,7 +85,7 @@ export const DeletedOrganizationsPage: Component = () => {
                 class="mt-2 hover:(bg-primary text-primary-foreground) transition-colors"
                 size="sm"
               >
-                <div class="i-tabler-arrow-left size-4 mr-2" />
+                <div class="i-tabler-arrow-left size-4 me-2 rtl:-scale-x-100" />
                 {t('organizations.list.back')}
               </Button>
             </div>
@@ -105,7 +105,9 @@ export const DeletedOrganizationsPage: Component = () => {
                 <div class="border rounded-lg p-4 bg-card">
                   <div class="flex items-start justify-between gap-4">
                     <div class="flex-1 min-w-0">
-                      <h3 class="font-semibold text-base truncate">{organization.name}</h3>
+                      <h3 class="font-semibold text-base truncate">
+                        <bdi>{organization.name}</bdi>
+                      </h3>
                       <div class="mt-2 text-sm text-muted-foreground flex flex-col sm:flex-row sm:gap-2 flex-wrap">
                         <Show when={organization.deletedAt}>
                           <div class="flex-shrink-0">
@@ -131,7 +133,7 @@ export const DeletedOrganizationsPage: Component = () => {
                       variant="outline"
                       size="sm"
                     >
-                      <div class="i-tabler-restore size-4 mr-2" />
+                      <div class="i-tabler-restore size-4 me-2" />
                       {t('organizations.list.deleted.restore')}
                     </Button>
                   </div>

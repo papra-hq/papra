@@ -56,7 +56,7 @@ export const WebhookEventsPicker: Component<{
           <div>
             <p class="text-muted-foreground text-xs">{section.title}</p>
 
-            <div class="pl-4 flex flex-col gap-4 mt-4">
+            <div class="ps-4 flex flex-col gap-4 mt-4">
               <For each={section.events}>
                 {(event) => (
                   <Checkbox

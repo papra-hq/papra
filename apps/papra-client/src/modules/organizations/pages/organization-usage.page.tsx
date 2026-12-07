@@ -36,7 +36,9 @@ const UsageCardLine: Component<{
         <div class="font-medium leading-none">{props.title}</div>
         <div class="text-sm text-muted-foreground">{props.description}</div>
       </div>
-      <div class="text-muted-foreground leading-none">{`${formatValue(props.used)} / ${props.limit === null ? t('organization.usage.unlimited') : formatValue(props.limit)}${props.limit ? ` - ${percentage().toFixed(2)}%` : ''}`}</div>
+      <div class="text-muted-foreground leading-none">
+        <bdi dir="ltr">{`${formatValue(props.used)} / ${props.limit === null ? t('organization.usage.unlimited') : formatValue(props.limit)}${props.limit ? ` - ${percentage().toFixed(2)}%` : ''}`}</bdi>
+      </div>
     </div>
   );
 };

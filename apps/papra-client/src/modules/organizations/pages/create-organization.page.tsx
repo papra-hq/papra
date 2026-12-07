@@ -26,7 +26,7 @@ export const CreateOrganizationPage: Component = () => {
 
         <CreateOrganizationForm onSubmit={createOrganization} />
         <Button as={A} href="/" class="mb-4 w-full" variant="outline">
-          <div class="i-tabler-arrow-left mr-2" />
+          <div class="i-tabler-arrow-left me-2 rtl:-scale-x-100" />
           {t('organizations.create.back')}
         </Button>
       </div>

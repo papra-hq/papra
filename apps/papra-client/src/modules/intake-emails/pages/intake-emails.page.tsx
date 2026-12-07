@@ -137,7 +137,7 @@ const AllowedOriginsDialog: Component<{
                     aria-invalid={Boolean(field.error)}
                   />
                   <Button type="submit">
-                    <div class="i-tabler-plus size-4 mr-2" />
+                    <div class="i-tabler-plus size-4 me-2" />
                     {t('intake-emails.allowed-origins.add.button')}
                   </Button>
                 </div>
@@ -318,7 +318,7 @@ export const IntakeEmailsPage: Component = () => {
                     icon="i-tabler-mail"
                     cta={
                       <Button variant="secondary" onClick={createEmail}>
-                        <div class="i-tabler-plus size-4 mr-2" />
+                        <div class="i-tabler-plus size-4 me-2" />
                         {t('intake-emails.empty.generate')}
                       </Button>
                     }
@@ -335,7 +335,7 @@ export const IntakeEmailsPage: Component = () => {
                 </div>
 
                 <Button onClick={createEmail}>
-                  <div class="i-tabler-plus size-4 mr-2" />
+                  <div class="i-tabler-plus size-4 me-2" />
                   {t('intake-emails.new')}
                 </Button>
               </div>
@@ -359,7 +359,7 @@ export const IntakeEmailsPage: Component = () => {
                             {intakeEmail.emailAddress}
 
                             <Show when={!intakeEmail.isEnabled}>
-                              <span class="text-muted-foreground text-xs ml-2">
+                              <span class="text-muted-foreground text-xs ms-2">
                                 {t('intake-emails.disabled-label')}
                               </span>
                             </Show>
@@ -408,14 +408,14 @@ export const IntakeEmailsPage: Component = () => {
                                 });
                               }}
                             >
-                              <div class="i-tabler-power size-4 mr-2" />
+                              <div class="i-tabler-power size-4 me-2" />
                               {intakeEmail.isEnabled
                                 ? t('intake-emails.actions.disable')
                                 : t('intake-emails.actions.enable')}
                             </DropdownMenuItem>
 
                             <DropdownMenuItem onClick={() => openAllowedOriginsDialog(intakeEmail)}>
-                              <div class="i-tabler-edit size-4 mr-2" />
+                              <div class="i-tabler-edit size-4 me-2" />
                               {t('intake-emails.actions.manage-origins')}
                             </DropdownMenuItem>
 
@@ -426,7 +426,7 @@ export const IntakeEmailsPage: Component = () => {
                               }}
                               class="text-red"
                             >
-                              <div class="i-tabler-trash size-4 mr-2" />
+                              <div class="i-tabler-trash size-4 me-2" />
                               {t('intake-emails.actions.delete')}
                             </DropdownMenuItem>
                           </DropdownMenuContent>

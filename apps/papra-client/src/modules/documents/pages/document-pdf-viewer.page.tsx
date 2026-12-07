@@ -57,7 +57,7 @@ export const DocumentPdfViewerPage: Component = () => {
             </div>
           }
         >
-          <div class="flex items-center justify-between pl-3 pr-1 py-2 border-b bg-card shrink-0">
+          <div class="flex items-center justify-between ps-3 pe-1 py-2 border-b bg-card shrink-0">
             <div class="flex items-center gap-2">
               <div class="i-tabler-file-type-pdf size-5 text-muted-foreground" />
               <span class="text-sm font-medium truncate">{documentQuery.data?.document.name}</span>

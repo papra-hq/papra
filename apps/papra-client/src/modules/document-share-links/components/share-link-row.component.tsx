@@ -15,7 +15,7 @@ export const ShareLinkRow: Component<{ shareLink: ShareLink }> = (props) => {
       <div class="flex-1 min-w-0">
         <button
           type="button"
-          class="group flex items-center gap-2 min-w-0 max-w-full cursor-pointer text-left text-muted-foreground transition hover:text-foreground"
+          class="group flex items-center gap-2 min-w-0 max-w-full cursor-pointer text-start text-muted-foreground transition hover:text-foreground"
           onClick={() => copy({ text: props.shareLink.url })}
           title={t('document-share-links.copy')}
         >
