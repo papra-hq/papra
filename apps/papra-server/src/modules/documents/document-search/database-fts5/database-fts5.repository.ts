@@ -138,6 +138,7 @@ async function indexDocuments({
       organizationId: document.organizationId,
       name: document.name,
       content: document.content,
+      notes: document.notes ?? '',
     })),
   );
 }
@@ -152,6 +153,7 @@ async function updateDocuments({ updates, db }: { updates: DocumentUpdate[]; db:
       const dataToUpdate = omitUndefined({
         name: document.name,
         content: document.content,
+        notes: document.notes === null ? '' : document.notes,
       });
 
       if (Object.keys(dataToUpdate).length === 0) {
