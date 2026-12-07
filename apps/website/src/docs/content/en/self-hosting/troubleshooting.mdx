@@ -1,0 +1,43 @@
+---
+title: Troubleshooting
+description: Resolve common startup, storage permission, and application origin issues when self-hosting Papra.
+---
+
+Here are some common issues and how to fix them. If your issue is not listed, please [open an issue](https://github.com/papra-hq/papra/issues/new/choose) or [join our Discord](https://papra.app/discord). Remove secrets and sensitive information before sharing logs or configuration.
+
+## Failed to ensure that the database directory exists
+
+When starting the server or a script, you may encounter an error like:
+
+```text
+Failed to ensure that the database directory exists, error while creating the directory
+Error: EACCES: permission denied, mkdir './app-data/db'
+```
+
+Before accessing the SQLite database file, the server ensures that the database directory exists, creating it if necessary. This fails if the user running Papra does not have sufficient permissions.
+
+To fix this:
+
+- Create the directory manually with `mkdir -p <your-app-data-dir>/db`, replacing `<your-app-data-dir>` with the host directory mounted at `/app/app-data` in the container.
+- Ensure that the directory and any existing database files are owned by and writable by the user running Papra. Creating the directory alone will not fix incorrect ownership.
+- For the rootless Docker image, match the container's user and group to the owner of the host data directory. See [Docker persistent data configuration](/docs/self-hosting/installation/docker#persistent-data-configuration) or the [Docker Compose guide](/docs/self-hosting/installation/docker-compose).
+
+Running the container as root may bypass ownership problems, but is not recommended. Prefer correcting permissions rather than making the data directory writable by everyone.
+
+## Invalid application origin
+
+Papra protects against [cross-site request forgery (CSRF)](https://en.wikipedia.org/wiki/Cross-site_request_forgery) by validating request origins. Requests from an untrusted origin are rejected.
+
+If you are self-hosting Papra, you may encounter an invalid origin error when signing in or registering, especially when accessing it through a domain name or reverse proxy instead of `localhost`.
+
+To fix this:
+
+- Set `APP_BASE_URL` to the externally accessible URL of your application, for example `https://papra.my-homelab.tld`. Match the scheme (`http` or `https`), hostname, and port used in your browser.
+- If you need to allow additional origins, add them to `TRUSTED_ORIGINS` as a comma-separated list, for example `https://papra.example.com,http://192.168.1.10:1221`. Only include origins you trust.
+- When using a reverse proxy, use the browser-facing URL, not the internal container address. Add other browser-facing origins to `TRUSTED_ORIGINS` only if you actually use them.
+
+The client base URL is automatically trusted: Papra uses `APP_BASE_URL` when set, otherwise `CLIENT_BASE_URL`. `TRUSTED_ORIGINS` adds to that list; it is empty by default.
+
+Restart Papra after changing its environment. With [Docker Compose](/docs/self-hosting/installation/docker-compose), update `docker-compose.yml` and run `docker compose up -d` to recreate the container with the new values; `docker compose restart` alone does not apply environment changes.
+
+See the [configuration reference](https://docs.papra.app/self-hosting/configuration) for more information about these environment variables.

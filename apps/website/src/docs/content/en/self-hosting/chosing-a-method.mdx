@@ -1,4 +1,45 @@
 ---
-title: Chosing a method
+title: Choosing a method
 description: A guide to help you choose the best self-hosting method for your needs.
 ---
+
+import DocLinkCard from '../../../components/DocLinkCard.astro';
+
+## Self-host with Docker
+
+Install and manage Papra directly on your own hardware or a VPS using Docker.
+
+<div class="not-prose grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4 mb-12">
+  <DocLinkCard title="Docker" docId="self-hosting/installation/docker" icon="i-tabler-brand-docker">
+    Set up Papra using the official Docker images.
+  </DocLinkCard>
+  <DocLinkCard title="Docker Compose" docId="self-hosting/installation/docker-compose" icon="i-tabler-brand-docker">
+    Manage Papra with a declarative configuration, persistent storage, and repeatable updates.
+  </DocLinkCard>
+</div>
+
+## Install without Docker
+
+<div class="not-prose grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4 mb-12">
+  <DocLinkCard title="Install from source" docId="self-hosting/installation/from-source" icon="i-tabler-code">
+    Build the client and server from the repository and run Papra directly on your host.
+  </DocLinkCard>
+</div>
+
+## Platform integrations
+
+Use your platform's application catalog or service module to deploy Papra.
+
+<div class="not-prose grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4 mb-12">
+  <DocLinkCard title="Umbrel" docId="self-hosting/installation/umbrel" icon="i-tabler-server">
+    Install Papra from the Umbrel App Store on your Umbrel node.
+  </DocLinkCard>
+  <DocLinkCard title="Hostinger" docId="self-hosting/installation/hostinger" icon="i-tabler-cloud">
+    Deploy Papra using Hostinger's Papra application.
+  </DocLinkCard>
+  <DocLinkCard title="NixOS" docId="self-hosting/installation/nixos" icon="i-tabler-server">
+    Enable Papra as a service in your NixOS configuration.
+  </DocLinkCard>
+</div>
+
+With any self-hosting method, you are responsible for updates, backups, and securing your instance.

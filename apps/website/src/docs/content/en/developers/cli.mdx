@@ -1,0 +1,86 @@
+---
+title: CLI reference
+description: Configure the Papra CLI and import a local document or a Paperless-ngx export into a Papra organization.
+---
+
+import Tabs from '../../../components/Tabs.astro';
+import Tab from '../../../components/Tab.astro';
+
+Use the `papra` command to upload files from your terminal to Papra Cloud or a self-hosted instance.
+
+## Install the CLI
+
+Install `@papra/cli` globally with one of these package managers:
+
+<Tabs>
+  <Tab label="npm">
+    ```bash
+    npm install --global @papra/cli
+    ```
+  </Tab>
+  <Tab label="pnpm">
+    ```bash
+    pnpm add --global @papra/cli
+    ```
+  </Tab>
+  <Tab label="Yarn Classic">
+    ```bash
+    yarn global add @papra/cli
+    ```
+  </Tab>
+</Tabs>
+
+## Connect to your instance
+
+[Create a personal API key](/docs/developers/api-authentication#create-an-api-key) on the **API keys** page of your Papra account. To upload a file, the key needs `organizations:read` to find the destination and `documents:create` to create the document.
+
+```bash
+papra config init
+```
+
+When prompted, enter your instance URL (`https://api.papra.app` for Papra Cloud, or the base URL of your self-hosted instance without `/api`), then your API key.
+
+| Command | Purpose |
+| --- | --- |
+| `papra config set api-url` | Change the instance URL. |
+| `papra config set api-key` | Replace the saved API key. |
+| `papra config list` | Print the saved configuration, **including the API key**. Don't share this output. |
+
+## Import a document
+
+Pass the path to one local file:
+
+```bash
+papra documents import ./invoice.pdf
+```
+
+If you belong to one organization, the CLI selects it automatically. If you belong to several, it prompts you to choose. For scripts, specify the destination with `-o` (or `--organizationId`). Replace `org_123` with your organization ID:
+
+```bash
+papra documents import -o org_123 ./invoice.pdf
+```
+
+The CLI exposes `papra config set default-org-id`, but imports do not currently use that setting. Use `-o` when the destination must be explicit.
+
+## Import a Paperless-ngx export
+
+Pass the export ZIP containing `manifest.json`, not an individual document:
+
+```bash
+papra import paperless -o org_123 ./export.zip
+```
+
+The wizard shows the document and tag counts and lets you choose whether to create missing tags and whether to apply tags to imported documents. In addition to the upload permissions above, the key needs `tags:read` to compare tags. Grant `tags:create` if you want to create tags and `documents:update` if you want to apply them.
+
+## Command help
+
+Use `--help` at any level to see the available subcommands, arguments, or options:
+
+```bash
+papra --help
+papra config --help
+papra documents --help
+papra import paperless --help
+```
+
+The [CLI source](https://github.com/papra-hq/papra/tree/main/packages/cli) uses [citty](https://github.com/unjs/citty) and the [Papra TypeScript SDK](https://github.com/papra-hq/papra/tree/main/packages/api-sdk).

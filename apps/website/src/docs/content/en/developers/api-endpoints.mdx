@@ -1,0 +1,270 @@
+---
+title: API endpoints
+description: Look up Papra API requests, required permissions, request bodies, and responses by resource.
+---
+
+Use the base URL of your Papra instance (`https://api.papra.app` for Papra Cloud). Unless noted otherwise, send a [bearer API key](/docs/developers/api-authentication) with the permissions listed for the endpoint. Request and response bodies are JSON unless another format is specified. `204 No Content` responses have no body.
+
+## API keys
+
+### Check the current API key
+
+`GET /api/api-keys/current` · Any valid API key
+
+Returns `apiKey` with the key's `id`, `name`, and `permissions`. Use this to verify the credential your integration is sending without printing its secret.
+
+## Organizations
+
+### List your organizations
+
+`GET /api/organizations` · Requires `organizations:read`
+
+Returns `200 OK` with the non-deleted organizations you belong to, or an empty array if you have none:
+
+```json
+{
+  "organizations": [
+    {
+      "id": "org_123456789012345678901234",
+      "name": "Household archive",
+      "createdAt": "2025-03-01T10:00:00.000Z",
+      "updatedAt": "2025-03-01T10:00:00.000Z",
+      "customerId": null,
+      "deletedAt": null,
+      "deletedBy": null,
+      "scheduledPurgeAt": null
+    }
+  ]
+}
+```
+
+Use the `id`, not the display name, wherever a path calls for `:organizationId`. The same ID identifies the organization in document and tag requests.
+
+### Get an organization
+
+`GET /api/organizations/:organizationId` · Requires `organizations:read`
+
+Set `PAPRA_ORG_ID` to an ID from the list above and `PAPRA_API_KEY` to your key:
+
+```bash
+curl --fail-with-body \
+  --header "Authorization: Bearer $PAPRA_API_KEY" \
+  "https://api.papra.app/api/organizations/$PAPRA_ORG_ID"
+```
+
+Returns `200 OK` with a single `organization` object rather than an array. You must belong to the organization; otherwise the API returns `403 Forbidden` (`user.not_in_organization`).
+
+### Create an organization
+
+`POST /api/organizations` · Requires `organizations:create`
+
+Send a `name` of 3–50 characters after trimming whitespace:
+
+```bash
+curl --fail-with-body \
+  --header "Authorization: Bearer $PAPRA_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{"name":"Household archive"}' \
+  https://api.papra.app/api/organizations
+```
+
+Returns `200 OK` with the created `organization`. Your account becomes its owner. If you've reached your organization limit, the request returns `403 Forbidden` (`user.max_organization_count_reached`).
+
+### Rename an organization
+
+`PUT /api/organizations/:organizationId` · Requires `organizations:update`
+
+Send the new name, for example `{"name":"Family archive"}`. The same 3–50 character limit applies. You must belong to the organization. Returns `200 OK` with the updated `organization`. For both get and rename requests, this field can be absent if the organization was deleted while the request was in progress.
+
+### Delete an organization
+
+`DELETE /api/organizations/:organizationId` · Requires `organizations:delete`
+
+Only the owner can delete an organization. Deletion removes memberships and pending invitations and schedules the organization for purge. Returns `204 No Content`. If you aren't the owner or a subscription blocks deletion, the API returns `403 Forbidden`.
+
+### List restorable organizations
+
+`GET /api/organizations/deleted` · Requires `organizations:read`
+
+Returns `200 OK` with an `organizations` array containing only organizations **you deleted** that are still within the recovery period. Use `scheduledPurgeAt` to find the recovery deadline; see [Organization deletion and purge](/docs/concepts/organization-deletion-purge) for recovery limits.
+
+## Documents
+
+### Upload a document
+
+`POST /api/organizations/:organizationId/documents` · Requires `documents:create`
+
+Send the file as `multipart/form-data`. Returns the created `document`.
+
+```bash
+curl --fail-with-body \
+  --header "Authorization: Bearer $PAPRA_API_KEY" \
+  --form 'file=@invoice.pdf' \
+  "https://api.papra.app/api/organizations/$PAPRA_ORG_ID/documents"
+```
+
+### List or search documents
+
+`GET /api/organizations/:organizationId/documents` · Requires `documents:read`
+
+Returns a `documents` array and `documentsCount`, the total number of matches before pagination. All query parameters are optional:
+
+| Parameter | Values | Default |
+| --- | --- | --- |
+| `pageIndex` | Zero-based page index | `0` |
+| `pageSize` | Number of results per page, up to 100 | `100` |
+| `searchQuery` | Text or [search filters](/docs/user-guide/advanced-search#filters) | No filter |
+| `sortField` | `createdAt`, `updatedAt`, `name`, `documentDate` | `createdAt` |
+| `sortOrder` | `asc` or `desc` | `desc` |
+
+### List documents in the trash
+
+`GET /api/organizations/:organizationId/documents/deleted` · Requires `documents:read`
+
+Accepts `pageIndex` and `pageSize` as above. Returns `documents` and `documentsCount` for the trash only.
+
+### Get a document
+
+`GET /api/organizations/:organizationId/documents/:documentId` · Requires `documents:read`
+
+Returns the `document` record. To download the file itself, use the file endpoint below.
+
+### Download a document file
+
+`GET /api/organizations/:organizationId/documents/:documentId/file` · Requires `documents:read`
+
+Returns the file as a byte stream, not JSON.
+
+### Update a document
+
+`PATCH /api/organizations/:organizationId/documents/:documentId` · Requires `documents:update`
+
+Send at least one of `name`, `content` (searchable text), `documentDate`, or `notes`. Returns the updated `document`. Updating the text does not replace the original file.
+
+### Trash a document
+
+`DELETE /api/organizations/:organizationId/documents/:documentId` · Requires `documents:delete`
+
+Moves the document to the trash. Returns `204 No Content`.
+
+### Reprocess a document
+
+`POST /api/organizations/:organizationId/documents/:documentId/reprocess` · Requires `documents:update`
+
+Send no body. Returns `202 Accepted` with no body once the background task is queued, **not** when processing finishes. Reprocessing uses the current instance settings, including OCR languages, and does not clear existing content or tags while the task is pending.
+
+| Status | Meaning |
+| --- | --- |
+| `403` (`document.reprocessing_disabled`) | Reprocessing was disabled with `DOCUMENT_REPROCESSING_ENABLED`. |
+| `404` (`document.not_found`) | The document doesn't exist in this organization or is in the trash. |
+| `429` (`server.too_many_requests`) | Wait the number of seconds in `Retry-After`. The default limit is 100 requests per hour per organization, configurable with `DOCUMENT_REPROCESSING_RATE_LIMIT`. |
+
+### Get document activity
+
+`GET /api/organizations/:organizationId/documents/:documentId/activity` · Requires `documents:read`
+
+Returns an `activities` array. Use `pageIndex` (default `0`) and `pageSize` (default and maximum `100`) to paginate.
+
+### Get document statistics
+
+`GET /api/organizations/:organizationId/documents/statistics` · Requires `documents:read`
+
+Returns `organizationStats` with counts and sizes for active documents (`documentsCount`, `documentsSize`), trash (`deletedDocumentsCount`, `deletedDocumentsSize`), and both combined (`totalDocumentsCount`, `totalDocumentsSize`).
+
+## Tags and tagging rules
+
+### Create a tag
+
+`POST /api/organizations/:organizationId/tags` · Requires `tags:create`
+
+Send a `name`, a hex `color` (for example `#008080`), and optionally a `description`. Returns the created `tag`.
+
+### List tags
+
+`GET /api/organizations/:organizationId/tags` · Requires `tags:read`
+
+Returns a `tags` array. Use a tag's `id` to apply it to a document.
+
+### Update a tag
+
+`PUT /api/organizations/:organizationId/tags/:tagId` · Requires `tags:update`
+
+Send the `name`, `color`, or `description` to change. Returns the updated `tag`.
+
+### Delete a tag
+
+`DELETE /api/organizations/:organizationId/tags/:tagId` · Requires `tags:delete`
+
+Deletes the tag from the organization. Returns `204 No Content`.
+
+### Add a tag to a document
+
+`POST /api/organizations/:organizationId/documents/:documentId/tags` · Requires `tags:read` and `documents:update`
+
+Send the `tagId` in the body. Returns `204 No Content`, or `409 Conflict` if the document already has that tag.
+
+### Remove a tag from a document
+
+`DELETE /api/organizations/:organizationId/documents/:documentId/tags/:tagId` · Requires `tags:read` and `documents:update`
+
+Removes the association without deleting the tag. Returns `204 No Content`.
+
+### Apply a tagging rule to existing documents
+
+`POST /api/organizations/:organizationId/tagging-rules/:taggingRuleId/apply` · Signed-in user session only
+
+This endpoint does **not** accept API keys. The [tagging rules guide](/docs/user-guide/tagging-rules) shows how to trigger it from Papra. Returns `202 Accepted` with a `taskId`: the rule is queued, not necessarily finished.
+
+## Custom properties
+
+A definition belongs to an organization. A value belongs to a document and refers to a definition by its `:propertyDefinitionId`.
+
+### List custom property definitions
+
+`GET /api/organizations/:organizationId/custom-properties` · Requires `custom-properties:read`
+
+Returns a `propertyDefinitions` array.
+
+### Get a custom property definition
+
+`GET /api/organizations/:organizationId/custom-properties/:propertyDefinitionId` · Requires `custom-properties:read`
+
+Returns the definition in the `definition` field.
+
+### Create a custom property definition
+
+`POST /api/organizations/:organizationId/custom-properties` · Requires `custom-properties:create`
+
+Send `name`, `type`, and an optional `description`. Supported types are `text`, `number`, `date`, `boolean`, `select`, `multi_select`, `user_relation`, and `document_relation`. For `select` or `multi_select`, include `options` with a `name` for each choice. Returns the created `propertyDefinition`.
+
+### Update a custom property definition
+
+`PUT /api/organizations/:organizationId/custom-properties/:propertyDefinitionId` · Requires `custom-properties:update`
+
+To change only the `name` or `description`, omit `options`. The property type cannot be changed. Returns the updated `propertyDefinition`.
+
+For `select` and `multi_select` properties, sending `options` **replaces the entire list**. Include the `id` and `name` of every existing option you want to keep, and only the `name` for each new option. Papra deletes omitted options and removes their values from documents.
+
+### Delete a custom property definition
+
+`DELETE /api/organizations/:organizationId/custom-properties/:propertyDefinitionId` · Requires `custom-properties:delete`
+
+Deletes the organization's definition. Returns `204 No Content`.
+
+### List a document's custom properties
+
+`GET /api/organizations/:organizationId/documents/:documentId/custom-properties` · Requires `custom-properties:read` and `documents:read`
+
+Returns a `customProperties` array of properties set on this document and their values.
+
+### Set a document's custom property value
+
+`PUT /api/organizations/:organizationId/documents/:documentId/custom-properties/:propertyDefinitionId` · Requires `custom-properties:read` and `documents:update`
+
+Send `value` in the body's JSON object. For `select`, `user_relation`, or `document_relation`, use the option, user, or document ID respectively. For `multi_select`, send an array of option IDs. Returns `204 No Content`.
+
+### Clear a document's custom property value
+
+`DELETE /api/organizations/:organizationId/documents/:documentId/custom-properties/:propertyDefinitionId` · Requires `custom-properties:read` and `documents:update`
+
+Clears the value for this document without deleting the definition. For `multi_select`, use the set endpoint with `{"value":[]}`. Returns `204 No Content`.
