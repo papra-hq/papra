@@ -314,6 +314,7 @@ export const DocumentsPage: Component = () => {
                 <CreateDocumentViewModal
                   organizationId={params.organizationId}
                   initialValues={{ query: debouncedSearchQuery() }}
+                  initialSort={{ sortField: getSortField(), sortOrder: getSortOrder() }}
                 >
                   {(triggerProps) => (
                     <Button
