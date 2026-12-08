@@ -30,6 +30,7 @@ export function registerInvitationsRoutes(context: RouteDefinitionContext) {
   setupAcceptInvitationRoute(context);
   setupRejectInvitationRoute(context);
   setupCancelInvitationRoute(context);
+  setupDeleteInvitationRoute(context);
   setupGetPendingInvitationsCountRoute(context);
   setupResendInvitationRoute(context);
 }
@@ -218,6 +219,57 @@ function setupCancelInvitationRoute({ app, db }: RouteDefinitionContext) {
         invitationId,
         status: ORGANIZATION_INVITATION_STATUS.CANCELLED,
       });
+
+      return context.body(null, 204);
+    },
+  );
+}
+
+function setupDeleteInvitationRoute({ app, db }: RouteDefinitionContext) {
+  app.delete(
+    '/api/invitations/:invitationId',
+    requireAuthentication(),
+    validateParams(
+      v.strictObject({
+        invitationId: invitationIdSchema,
+      }),
+    ),
+    async (context) => {
+      const { invitationId } = context.req.valid('param');
+      const { userId } = getUser({ context });
+
+      const organizationsRepository = createOrganizationsRepository({ db });
+
+      const { invitation } = await organizationsRepository.getOrganizationInvitationById({
+        invitationId,
+      });
+
+      if (!invitation) {
+        throw createError({
+          code: 'invitations.not-found',
+          message: 'Invitation not found',
+          statusCode: 404,
+        });
+      }
+
+      const { member } = await organizationsRepository.getOrganizationMemberByUserId({
+        userId,
+        organizationId: invitation.organizationId,
+      });
+
+      if (!member || ![ORGANIZATION_ROLES.OWNER, ORGANIZATION_ROLES.ADMIN].includes(member.role)) {
+        throw createForbiddenError();
+      }
+
+      if (invitation.status !== ORGANIZATION_INVITATION_STATUS.CANCELLED) {
+        throw createError({
+          code: 'invitations.not-cancelled',
+          message: 'Only cancelled invitations can be deleted',
+          statusCode: 400,
+        });
+      }
+
+      await organizationsRepository.deleteOrganizationInvitation({ invitationId });
 
       return context.body(null, 204);
     },
