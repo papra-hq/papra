@@ -26,6 +26,8 @@ import {
   DocumentsPaginatedList,
   standardActionsColumn,
 } from '../components/documents-list.component';
+import { createDocumentColumnLayout } from '../document-columns.models';
+import { createDocumentColumnPreferences } from '../document-columns.preferences';
 import { batchTrashDocuments, batchUpdateDocumentTags } from '../documents-batch.services';
 import {
   DEFAULT_DOCUMENT_SEARCH_SORT_FIELD,
@@ -33,8 +35,6 @@ import {
   DOCUMENT_SEARCH_SORT_FIELDS,
   DOCUMENT_SEARCH_SORT_ORDERS,
 } from '../documents.constants';
-import { createDocumentColumnLayout } from '../document-columns.models';
-import { createDocumentColumnPreferences } from '../document-columns.preferences';
 import { fetchOrganizationDocuments } from '../documents.services';
 
 export const DocumentsPage: Component = () => {
