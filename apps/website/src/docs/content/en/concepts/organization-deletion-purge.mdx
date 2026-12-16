@@ -1,0 +1,59 @@
+---
+title: Organization deletion and purge
+description: Understand the grace period, recovery limits, and permanent cleanup when an organization is deleted.
+---
+
+Organization deletion happens in two phases: **soft deletion**, which allows a grace period for recovery, followed by **purge**, which permanently removes the organization and its documents.
+
+This lifecycle applies to the whole organization. It is different from moving an individual document to the trash, where [uploading the same file can restore it](/docs/concepts/document-deduplication).
+
+## Who can delete an organization?
+
+Only the **organization owner** can delete an organization. Organization admins and members do not have this permission.
+
+An active subscription can block deletion. Papra checks the organization's subscription before removing members or marking the organization as deleted.
+
+## What happens during deletion?
+
+When an organization is deleted:
+
+1. **All organization memberships are removed.** This removes access to the organization, not the members' user accounts.
+2. **All pending invitations are deleted.**
+3. **Deletion metadata is recorded:**
+   - `deletedAt`: when deletion occurred.
+   - `deletedBy`: the ID of the owner who deleted the organization.
+   - `scheduledPurgeAt`: the deadline for recovery and the time after which the organization is eligible for permanent deletion.
+
+The organization remains in the database in a soft-deleted state. Its documents are not immediately purged from storage.
+
+By default, the grace period is **30 days** from deletion. Self-hosted instances can configure a different delay, so the recorded `scheduledPurgeAt` is the deadline that matters for a particular organization.
+
+## Recovery during the grace period
+
+Only the user who deleted the organization (its previous owner) can restore it before the purge deadline. Restoration makes that user the organization owner again.
+
+> **Important:** After recovery, the owner must re-invite members. Previous memberships and pending invitations are not restored.
+
+Once the purge deadline has passed, recovery is no longer possible through Papra, **even if the background purge task has not run yet**. Do not rely on a delay in the background task to extend the recovery window.
+
+## Permanent purge
+
+### When it runs
+
+A periodic background task finds soft-deleted organizations whose `scheduledPurgeAt` has been reached. The deadline makes the organization eligible for purge; the actual cleanup happens when the task runs.
+
+### What is removed
+
+For each expired organization, the task:
+
+1. Deletes the organization's document files from storage.
+2. Permanently deletes the organization from the database.
+3. Removes related database records through cascading deletion, including documents, tags, and intake emails.
+
+Documents are processed in batches using an iterator, so large organizations do not require loading all their documents into memory at once. The task logs its progress and errors for monitoring and debugging.
+
+### Storage deletion failures
+
+If deleting an individual file fails, the task logs the error and continues rather than blocking the entire purge. The organization and its database records can still be removed even when some file deletions fail. Self-hosting operators should review purge errors to identify files that may remain in storage.
+
+[Original document preservation](/docs/concepts/original-document-preservation) means Papra does not rewrite uploaded files; it does not prevent their removal during purge.

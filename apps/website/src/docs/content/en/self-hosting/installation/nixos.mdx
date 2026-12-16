@@ -1,0 +1,53 @@
+---
+title: NixOS
+description: Run Papra as a system service using the NixOS module.
+---
+
+import Steps from '../../../../components/Steps.astro';
+import Tabs from '../../../../components/Tabs.astro';
+import Tab from '../../../../components/Tab.astro';
+import RandomStringGenerator from '../../../../components/RandomStringGenerator.astro';
+
+On NixOS, the `services.papra` module installs Papra, applies database migrations, and starts the server at boot. You don't need Docker.
+
+## Enable Papra
+
+<Steps>
+
+1. Generate an authentication secret:
+
+   <Tabs>
+     <Tab label="Key generator">
+       <RandomStringGenerator length={64} type="hexadecimal" />
+     </Tab>
+     <Tab label="OpenSSL command">
+       ```bash
+       openssl rand -hex 32
+       ```
+     </Tab>
+   </Tabs>
+
+   As root, save the secret in `/etc/papra.env` as a single line, `AUTH_SECRET=<your-generated-secret>`, and set the file permissions to `0600`. Keep this file outside your Nix configuration so the secret stays out of the Nix store.
+
+2. Add this block inside your `configuration.nix`:
+
+   ```nix
+   services.papra = {
+     enable = true;
+     environment.APP_BASE_URL = "http://localhost:1221";
+     environmentFiles = [ "/etc/papra.env" ];
+   };
+   ```
+
+   Use the URL you'll open in your browser for `APP_BASE_URL`. If your channel uses a different option name, check the [NixOS module options](https://search.nixos.org/options?query=services.papra). For example, on NixOS 26.05 use `environmentFile = "/etc/papra.env";` instead of `environmentFiles`.
+
+3. Apply the configuration and check that Papra is running:
+
+   ```bash
+   sudo nixos-rebuild switch
+   systemctl status papra
+   ```
+
+</Steps>
+
+Open [http://localhost:1221](http://localhost:1221) on the host. With the module defaults, your database and documents are in `/var/lib/papra/`. Back up that directory and the secret file before updating Papra with your system.

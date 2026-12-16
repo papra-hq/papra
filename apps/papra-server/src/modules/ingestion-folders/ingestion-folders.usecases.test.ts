@@ -1,3 +1,6 @@
+import { once } from 'node:events';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { safely } from '@corentinth/chisels';
 import { describe, expect, test } from 'vitest';
 import { createInMemoryDatabase } from '../app/database/database.test-utils';
@@ -8,12 +11,73 @@ import { createDocumentCreationUsecase } from '../documents/documents.usecases';
 import { createInMemoryStorageService } from '../storage/storage.test-utils';
 import { createOrganizationsRepository } from '../organizations/organizations.repository';
 import { createInMemoryFsServices } from '../shared/fs/fs.in-memory';
+import { createDisposableTmpDirectory } from '../shared/fs/fs.test-utils';
 import { createTestLogger } from '../shared/logger/logger.test-utils';
 import { createInMemoryTaskServices } from '../tasks/tasks.test-utils';
 import { createInvalidPostProcessingStrategyError } from './ingestion-folders.errors';
-import { moveIngestionFile, processFile } from './ingestion-folders.usecases';
+import {
+  createIngestionFolderWatcher,
+  moveIngestionFile,
+  processFile,
+} from './ingestion-folders.usecases';
 
 describe('ingestion-folders usecases', () => {
+  describe('createIngestionFolderWatcher', () => {
+    test('leaves an empty placeholder untouched and ingests it once it is written to', async () => {
+      await using directory = await createDisposableTmpDirectory();
+      const organizationId = 'org_111111111111111111111111';
+      const organizationFolder = join(directory.tmpDirectoryPath, organizationId);
+      await mkdir(organizationFolder);
+
+      const { db } = await createInMemoryDatabase({
+        organizations: [{ id: organizationId, name: 'Org 1' }],
+      });
+      const { logger, getLogs } = createTestLogger();
+      const { startWatchingIngestionFolders } = createIngestionFolderWatcher({
+        db,
+        logger,
+        config: overrideConfig({
+          ingestionFolder: {
+            folderRootPath: directory.tmpDirectoryPath,
+            watcher: {
+              usePolling: true,
+              pollingInterval: 20,
+              awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 20 },
+            },
+          },
+        }),
+        taskServices: createInMemoryTaskServices(),
+        documentsStorageService: createInMemoryStorageService(),
+        eventServices: createTestEventServices(),
+      });
+
+      const watcher = await startWatchingIngestionFolders();
+      try {
+        const signal = AbortSignal.timeout(3_000);
+        await once(watcher, 'ready', { signal });
+
+        const filePath = join(organizationFolder, 'scan.txt');
+        const added = once(watcher, 'add', { signal });
+        await writeFile(filePath, '');
+        await added;
+
+        const logMessages = () => getLogs().map(({ message }) => message);
+        expect(await readFile(filePath, 'utf8')).toBe('');
+        expect(logMessages()).not.toContain('Processing file');
+
+        await appendFile(filePath, 'scan content');
+
+        await expect.poll(logMessages).toContain('File deleted after ingestion');
+        expect(logMessages().filter((message) => message === 'Processing file')).toHaveLength(1);
+        expect(await db.select().from(documentsTable)).toMatchObject([
+          { originalName: 'scan.txt', originalSize: 12, organizationId },
+        ]);
+      } finally {
+        await watcher.close();
+      }
+    });
+  });
+
   describe('processFile', () => {
     describe('when a file is added to an organization ingestion folder', () => {
       test('if the post processing strategy is set to "move", the file is ingested and moved to the done folder', async () => {

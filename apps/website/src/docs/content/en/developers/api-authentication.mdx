@@ -1,0 +1,70 @@
+---
+title: API Authentication
+description: Create a personal API key, choose its permissions, and make your first authenticated request to the Papra API.
+---
+
+import Steps from '../../../components/Steps.astro';
+import Tabs from '../../../components/Tabs.astro';
+import Tab from '../../../components/Tab.astro';
+
+Use a personal API key to make requests on behalf of your Papra account. Send the key in the `Authorization` header as `Bearer <api-key>`. A key's permissions limit what it can do; they don't grant access your account doesn't have.
+
+## Create an API key
+
+<Steps>
+
+1. Sign in to your Papra instance. Open the account menu and select **API keys**.
+
+   ![Account menu with API keys highlighted](/images/docs/api-key-creation-1.png)
+
+2. Select **Create API key** and give the key a name that identifies the application using it.
+
+   ![API keys settings page with the Create API key button highlighted](/images/docs/api-key-creation-2.png)
+
+3. All permissions are selected by default. Keep only the ones your application needs. For the request below, select only **Read organizations** (`organizations:read`).
+4. Select **Create API key**. Copy the key before leaving the page: Papra won't show it again. Store it in a secret manager, not in source code or client-side JavaScript. If the key is exposed, delete it from **API keys** and create a replacement.
+
+</Steps>
+
+## List your organizations
+
+Set `PAPRA_API_KEY` in your environment to the key you just created. The examples call `GET /api/organizations` on Papra Cloud. For a self-hosted instance, replace `https://api.papra.app` with your instance's base URL.
+
+<Tabs>
+  <Tab label="curl">
+    ```bash
+    curl --fail-with-body \
+      --header "Authorization: Bearer $PAPRA_API_KEY" \
+      https://api.papra.app/api/organizations
+    ```
+  </Tab>
+  <Tab label="JavaScript (Node.js)">
+    ```javascript
+    const response = await fetch('https://api.papra.app/api/organizations', {
+      headers: { Authorization: `Bearer ${process.env.PAPRA_API_KEY}` },
+    });
+    if (!response.ok) {
+      throw new Error(`Papra returned HTTP ${response.status}`);
+    }
+    const { organizations } = await response.json();
+    console.log(organizations);
+    ```
+  </Tab>
+</Tabs>
+
+A successful request returns `200 OK` with an `organizations` array. See the [Organizations section of the endpoint reference](/docs/developers/api-endpoints#organizations) for an example response and how to use the organization ID.
+
+## API key permissions
+
+Permissions are independent: granting `documents:create`, for example, doesn't grant `documents:read`.
+
+| Resource | Create | Read | Update | Delete |
+| --- | --- | --- | --- | --- |
+| Organizations | `organizations:create` | `organizations:read` | `organizations:update` | `organizations:delete` |
+| Documents | `documents:create` | `documents:read` | `documents:update` | `documents:delete` |
+| Tags | `tags:create` | `tags:read` | `tags:update` | `tags:delete` |
+| Custom properties | `custom-properties:create` | `custom-properties:read` | `custom-properties:update` | `custom-properties:delete` |
+
+Some workflows need more than one permission. For example, the [CLI](/docs/developers/cli) needs `organizations:read` to find the destination and `documents:create` to upload a file. Applying an existing tag to a document needs both `tags:read` and `documents:update`.
+
+For document, tag, and custom property requests and their required permissions, see the [API endpoints reference](/docs/developers/api-endpoints).

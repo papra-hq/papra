@@ -77,10 +77,13 @@ export function createIngestionFolderWatcher({
 
       const ignored = await buildPathIgnoreFunction({ config, cwd, organizationsRepository });
 
-      chokidar
+      const emptyFiles = new Set<string>();
+
+      const watcher = chokidar
         .watch(folderRootPath, {
           persistent: true,
           followSymlinks: true,
+          alwaysStat: true,
           awaitWriteFinish: {
             stabilityThreshold,
             pollInterval,
@@ -91,11 +94,27 @@ export function createIngestionFolderWatcher({
           interval: pollingInterval,
           ignored,
         })
-        .on('add', async (fileMaybeCwdRelativePath) => {
+        .on('all', async (event, path, stats) => {
+          if (event === 'unlink') {
+            emptyFiles.delete(path);
+            return;
+          }
+
+          if (event !== 'add' && (event !== 'change' || !emptyFiles.has(path))) {
+            return;
+          }
+
+          // Keep watching placeholders so they can be ingested once written.
+          if (stats?.size === 0) {
+            logger.debug({ path }, 'File is empty, waiting for content');
+            emptyFiles.add(path);
+            return;
+          }
+
+          emptyFiles.delete(path);
+
           await processingQueue.add(async () => {
-            const filePath = isAbsolute(fileMaybeCwdRelativePath)
-              ? fileMaybeCwdRelativePath
-              : join(cwd, fileMaybeCwdRelativePath);
+            const filePath = isAbsolute(path) ? path : join(cwd, path);
 
             logger.info({ filePath }, 'Processing file');
 
@@ -127,6 +146,8 @@ export function createIngestionFolderWatcher({
         },
         'Ingestion folder watcher started',
       );
+
+      return watcher;
     },
   };
 }

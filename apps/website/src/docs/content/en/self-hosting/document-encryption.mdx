@@ -1,0 +1,141 @@
+---
+title: Document encryption
+description: Encrypt stored files, rotate key encryption keys, and migrate documents uploaded before encryption was enabled.
+---
+
+import Steps from '../../../components/Steps.astro';
+import Tabs from '../../../components/Tabs.astro';
+import Tab from '../../../components/Tab.astro';
+import RandomStringGenerator from '../../../components/RandomStringGenerator.astro';
+
+Starting with v0.9.0, Papra can encrypt original document files at rest, whether you store them on a filesystem, in S3, or in Azure Blob Storage. Enabling encryption affects **new uploads**. Existing files remain readable and unchanged until you [migrate them](#migrating-existing-documents-to-encrypted-format).
+
+## Enable encryption
+
+<Steps>
+
+1. Generate a **key encryption key (KEK)**. Use a fresh 32-byte random key encoded as 64 hexadecimal characters. Back it up securely, separately from your documents and database. Losing the key means losing access to files that depend on it.
+
+   <Tabs>
+     <Tab label="Key generator">
+       <RandomStringGenerator length={64} type="hexadecimal" />
+     </Tab>
+     <Tab label="OpenSSL">
+       ```bash
+       openssl rand -hex 32
+       ```
+     </Tab>
+   </Tabs>
+
+2. Enable encryption and provide the key. Keep it private: use a secrets manager or a file with restricted access, not a value committed to source control.
+
+   <Tabs>
+     <Tab label="Environment variables">
+       ```bash
+       DOCUMENT_STORAGE_ENCRYPTION_IS_ENABLED=true
+       DOCUMENT_STORAGE_DOCUMENT_KEY_ENCRYPTION_KEYS=<your-64-character-hex-key>
+       ```
+     </Tab>
+     <Tab label="Docker Compose">
+       Merge these settings into your existing `papra` service. Supply `PAPRA_ENCRYPTION_KEY` in the Compose environment.
+
+       ```yaml
+       services:
+         papra:
+           environment:
+             DOCUMENT_STORAGE_ENCRYPTION_IS_ENABLED: "true"
+             DOCUMENT_STORAGE_DOCUMENT_KEY_ENCRYPTION_KEYS: "${PAPRA_ENCRYPTION_KEY:?Set PAPRA_ENCRYPTION_KEY}"
+       ```
+     </Tab>
+     <Tab label="Configuration file">
+       ```yaml title="papra.config.yaml"
+       documentsStorage:
+         encryption:
+           isEncryptionEnabled: true
+           documentKeyEncryptionKeys: "<your-64-character-hex-key>"
+       ```
+
+       With Compose, mount the file at `./papra.config.yaml:/app/app-data/papra.config.yaml` alongside your existing data volume.
+     </Tab>
+   </Tabs>
+
+3. Restart Papra with the new configuration and upload a test document. Verify that you can download it in Papra and that the file in storage starts with the magic number `PP01`, not the original file header.
+
+</Steps>
+
+## How files and keys are stored
+
+On upload, Papra generates a random 256-bit **document encryption key (DEK)** for that file. It encrypts the file with AES-256-GCM and writes it to your storage backend. The database holds the DEK **wrapped** (encrypted) with your KEK, along with the KEK version. On download, Papra uses the corresponding KEK to unwrap the DEK, then decrypts the file stream.
+
+<div class="dark:hidden">
+
+![The storage backend holds the encrypted file; the database holds its wrapped key](/images/docs/encryption-schema-light.png)
+
+</div>
+<div class="hidden dark:block">
+
+![The storage backend holds the encrypted file; the database holds its wrapped key](/images/docs/encryption-schema-dark.png)
+
+</div>
+
+The encrypted file adds 32 bytes to the original length:
+
+```text
+PP01 (4 bytes) | Initialization vector (12 bytes) | Ciphertext | Authentication tag (16 bytes)
+```
+
+Papra encrypts and decrypts in streams rather than loading the entire document into memory. Storage access alone is not enough to decrypt the file: an attacker would also need the wrapped key and the KEK. This setting protects stored files, not database metadata or extracted text. It doesn't prevent authorized downloads or protect against compromise of the running server, where plaintext is available during processing.
+
+## Rotate or disable keys
+
+A single key without a version is assigned version `1`. To rotate, generate a fresh key, **keep the existing key and its version**, and add the new key with a higher version:
+
+```bash
+DOCUMENT_STORAGE_DOCUMENT_KEY_ENCRYPTION_KEYS=1:<old-hex-key>,2:<new-hex-key>
+```
+
+Versions are sorted alphabetically, not by their position in the list. After restart the highest version wraps keys for new documents. Rotation does **not** re-encrypt old documents. Keep every key version still needed by your instance or its backups. Limit key access and use different keys for development, staging, and production.
+
+To stop encrypting new uploads, set `DOCUMENT_STORAGE_ENCRYPTION_IS_ENABLED=false`. This does not decrypt stored files. **Leave their KEKs configured** so Papra can still read them.
+
+## Migrating existing documents to encrypted format
+
+To encrypt previously uploaded documents in place, use `maintenance:encrypt-all-documents`. To change backend or naming scheme instead, see [Document storage migration](/docs/self-hosting/migrate-document-storage).
+
+**Back up your documents, database, and keys first.** Verify that encryption works on a new upload. Schedule a maintenance window for large collections: the command processes files sequentially and needs temporary space for an encrypted copy.
+
+Preview the count and names of affected documents with `--dry-run`. Then run the same command without `--dry-run` to perform the migration:
+
+<Tabs>
+  <Tab label="Docker Compose">
+    ```bash
+    docker compose exec papra pnpm maintenance:encrypt-all-documents --dry-run
+    ```
+  </Tab>
+  <Tab label="Docker">
+    ```bash
+    docker exec -it papra pnpm maintenance:encrypt-all-documents --dry-run
+    ```
+  </Tab>
+  <Tab label="From source">
+    Run from the Papra server directory:
+
+    ```bash
+    pnpm maintenance:encrypt-all-documents --dry-run
+    ```
+  </Tab>
+</Tabs>
+
+For each unencrypted file, the command writes an encrypted copy, updates the database record, then removes the unencrypted original. Monitor the logs. Afterwards, verify that migrated files start with `PP01` in storage and can be downloaded from Papra.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Encryption is not enabled or keys are not set | Confirm the enable flag and key variables reached both the server and the maintenance command. Restart with the updated configuration. |
+| `Document KEK required` or invalid key | Supply the KEK as exactly 64 hex characters, or use the versioned format above. |
+| `Document KEK not found` | Restore the missing version and its original key; a fresh key with the same version cannot unwrap existing DEKs. |
+| Unsupported encryption algorithm | Check that the Papra version supports the encryption format of the file. |
+| Migration stalls or fails | Check disk space, storage access, and server logs. If needed, restore the database and files from a matching backup before retrying. |
+
+See the [configuration reference](https://docs.papra.app/self-hosting/configuration) for the full storage configuration.

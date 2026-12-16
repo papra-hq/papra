@@ -1,0 +1,39 @@
+---
+title: Intake emails with OwlRelay
+description: Connect OwlRelay to a publicly reachable Papra instance to import email attachments into an organization.
+---
+
+import Steps from '../../../components/Steps.astro';
+
+[OwlRelay](https://owlrelay.email) is a free, open-source email-to-HTTP service from the Papra team. When an organization generates an intake address, Papra requests the address from OwlRelay and registers a webhook. OwlRelay forwards mail for that address to the webhook, so your instance must be reachable from the internet. To operate the email proxy yourself, see [Intake emails with Cloudflare Email Workers](/docs/self-hosting/intake-emails-with-cloudflare-email-workers).
+
+![Papra registers an address with OwlRelay, which delivers incoming mail to the Papra webhook](/images/docs/owlrelay-intake-email.png)
+
+## Connect OwlRelay
+
+<Steps>
+
+1. Create an account on [OwlRelay](https://owlrelay.email). On the [API keys page](https://app.owlrelay.email/api-keys), create a key for Papra.
+
+   ![API key settings in OwlRelay](/images/docs/owlrelay-api-keys.png)
+
+2. Set these environment variables on your Papra instance. Replace the placeholders with your API key and a random secret (for example, generate one with `openssl rand -hex 32`). Papra uses the secret to verify requests signed by OwlRelay.
+
+   ```bash
+   INTAKE_EMAILS_IS_ENABLED=true
+   INTAKE_EMAILS_DRIVER=owlrelay
+   OWLRELAY_API_KEY=owrl_your_api_key
+   INTAKE_EMAILS_WEBHOOK_SECRET=your-random-secret
+   ```
+
+   By default, Papra builds the webhook URL from its server URL. If OwlRelay must use a different public address (for example, a tunnel), set the full URL explicitly:
+
+   ```bash
+   OWLRELAY_WEBHOOK_URL=https://papra.example.com/api/intake-emails/ingest
+   ```
+
+3. Apply the configuration and open **Intake emails** in your organization. Generate an intake address and add your email address as an allowed origin. Send a message with an attachment from that address and check that the document appears in Papra.
+
+</Steps>
+
+If no document appears, check your OwlRelay account to see whether Papra created the address and whether OwlRelay received the message. If it did, check that the webhook URL is reachable and review the Papra server logs for delivery errors.

@@ -9,6 +9,10 @@ import { config } from './src/app.config';
 
 import { DEFAULT_LOCALE, LOCALES } from './src/i18n/i18n.constants';
 import createRedirectsFile from './src/plugins/redirects';
+import docsSearch from './src/plugins/docs-search';
+
+const enableCloudflareAdapter =
+  !process.argv.includes('dev') || process.env.ENABLE_CF_ADAPTER === 'true';
 
 export default defineConfig({
   site: 'https://papra.app',
@@ -38,18 +42,21 @@ export default defineConfig({
       },
     }),
     mdx(),
+    docsSearch(),
   ],
 
   output: 'static',
 
   // We don't need sessions, and to prevent cf from provisionning a KV store for us, we use the null driver.
-  session: { driver: { entrypoint: 'unstorage/drivers/null' } },
+  session: false,
 
-  adapter: cloudflare({
-    // Keep build-time (sharp) image optimization for the static site instead of
-    // the v14 default 'cloudflare-binding' runtime image service.
-    imageService: 'compile',
-  }),
+  adapter: enableCloudflareAdapter
+    ? cloudflare({
+        // Keep build-time (sharp) image optimization for the static site instead of
+        // the v14 default 'cloudflare-binding' runtime image service.
+        imageService: 'compile',
+      })
+    : undefined,
 
   // Astro v7 changed the default to 'jsx' (strips whitespace between inline
   // elements like React). Keep the previous behavior to avoid layout regressions.

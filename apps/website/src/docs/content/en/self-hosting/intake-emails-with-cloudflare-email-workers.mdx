@@ -1,0 +1,69 @@
+---
+title: Intake emails with Cloudflare Email Workers
+description: Route mail for your own domain through a Cloudflare Email Worker to your Papra intake webhook.
+---
+
+import Steps from '../../../components/Steps.astro';
+
+Use a Cloudflare Email Worker if you want to receive attachments at intake addresses on your own domain. Cloudflare Email Routing sends incoming mail to the Worker; the Worker converts it to an HTTP request and forwards it to Papra. You need a [Cloudflare account](https://www.cloudflare.com/), a domain on Cloudflare, and a publicly reachable Papra instance. For a managed alternative, use [OwlRelay](/docs/self-hosting/intake-emails-with-owlrelay).
+
+<div class="dark:hidden">
+
+![Email Routing forwards mail to a Worker that calls the Papra intake webhook](/images/docs/cf-intake-email.light.png)
+
+</div>
+<div class="hidden dark:block">
+
+![Email Routing forwards mail to a Worker that calls the Papra intake webhook](/images/docs/cf-intake-email.dark.png)
+
+</div>
+
+## Deploy the email proxy
+
+The Worker code is in [papra-hq/email-proxy](https://github.com/papra-hq/email-proxy). Choose one deployment method:
+
+- **Cloudflare dashboard:** In the [dashboard](https://dash.cloudflare.com/), open **Compute (Workers)**, create a Worker (for example, `email-proxy`), paste the released [index.js](https://github.com/papra-hq/email-proxy/releases/latest/download/index.js) into the editor, and deploy.
+- **From source:** With Git, Node.js 24 and pnpm installed, run the following. Wrangler prompts you to sign in when deploying.
+
+  ```bash
+  git clone https://github.com/papra-hq/email-proxy.git
+  cd email-proxy
+  pnpm install
+  pnpm build
+  pnpm run deploy
+  ```
+
+## Connect the Worker and test delivery
+
+<Steps>
+
+1. Configure the Worker with `WEBHOOK_URL` set to `https://papra.example.com/api/intake-emails/ingest` (using your public Papra hostname). Set `WEBHOOK_SECRET` to a random secret, for example one generated with `openssl rand -hex 32`.
+
+2. Set the following variables on Papra and apply the configuration. Use the same secret as the Worker and replace `intake.example.com` with the domain you will route to it. The `catch-all` driver lets Papra generate new addresses without registering each one with Cloudflare.
+
+   ```bash
+   INTAKE_EMAILS_IS_ENABLED=true
+   INTAKE_EMAILS_DRIVER=catch-all
+   INTAKE_EMAILS_CATCH_ALL_DOMAIN=intake.example.com
+   INTAKE_EMAILS_WEBHOOK_SECRET=your-worker-webhook-secret
+   ```
+
+3. In the Cloudflare dashboard, select the receiving domain and open **Email Routing**. Complete onboarding, then add a catch-all rule that sends mail to the Worker. This rule affects all otherwise unmatched addresses on that domain.
+
+   ![Cloudflare catch-all routing rule with the Email Worker as its destination](/images/docs/cf-catchall-config.png)
+
+4. Open **Intake emails** in your Papra organization, generate an intake address, and add your own email address as an allowed origin. Send an attachment from that address to the generated address and check for the document in Papra.
+
+</Steps>
+
+## Troubleshooting
+
+Follow an incoming message in the [Worker's real-time logs](https://developers.cloudflare.com/workers/observability/logs/real-time-logs/) or run `npx wrangler tail` from the Worker project directory.
+
+| Symptom | What to check |
+| --- | --- |
+| No incoming mail in the Worker logs | Verify Email Routing is active and the catch-all rule targets the deployed Worker. |
+| Worker receives mail but Papra doesn't | Check `WEBHOOK_URL` and the Worker and Papra logs for delivery errors. |
+| Papra returns `403 Forbidden` | Check `INTAKE_EMAILS_IS_ENABLED=true`. |
+| Papra returns `401 Unauthorized` | `WEBHOOK_SECRET` on the Worker must match `INTAKE_EMAILS_WEBHOOK_SECRET` on Papra. |
+| `TypeError: Too many redirects` | Check **SSL/TLS → Overview** for the Cloudflare-proxied Papra domain. Use **Full (strict)** with a valid origin certificate, or at least **Full**, then resend the test message. |

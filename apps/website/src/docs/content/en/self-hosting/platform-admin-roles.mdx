@@ -1,0 +1,38 @@
+---
+title: Set up admin access
+description: Set up the first administrator on a self-hosted Papra instance, grant admin access to other users, and verify their roles.
+---
+
+The `admin` role grants access to the admin panel for your entire Papra instance. It is separate from organization roles: owning an organization does not make you a platform admin.
+
+## Set up the first admin
+
+By default, the first account registered on a new self-hosted instance becomes an admin. Register your own account before opening registration to others. Subsequent accounts do not receive the role automatically.
+
+To assign admins manually instead, set this environment variable before anyone registers:
+
+```bash
+AUTH_FIRST_USER_AS_ADMIN=false
+```
+
+You can also turn this setting off after setup without removing the first account's admin role. Restart Papra to apply the change, or recreate your [Docker container](/docs/self-hosting/installation/docker) with the updated environment.
+
+## Grant admin access to an existing user
+
+If your account didn't receive the role, or you need another admin, run the server script against your instance's database. Replace `alex@example.com` with the user's email address or user ID.
+
+For a Docker container named `papra`, run:
+
+```bash
+docker exec -it papra pnpm script:make-user-admin alex@example.com
+```
+
+For a source installation, run this from `apps/papra-server` with your instance's environment:
+
+```bash
+pnpm script:make-user-admin alex@example.com
+```
+
+## Verify admin access
+
+Sign in with the promoted account and select **Admin** in the navigation bar, or open `/admin` on your instance. Only platform admins see the **Admin** button. To check another account's role, open **Users** in the admin panel and select the user to view their roles.

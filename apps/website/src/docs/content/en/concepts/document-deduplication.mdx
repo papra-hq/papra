@@ -1,0 +1,44 @@
+---
+title: Document deduplication
+description: Learn how Papra detects identical files within an organization and handles duplicates in the trash.
+---
+
+Papra automatically detects duplicate documents **within each organization** using a hash of the file content. This avoids storing repeated copies of the same file and reduces clutter in your archive.
+
+## What happens when you add a file?
+
+Whether a document arrives through an upload, email ingestion, or an ingestion folder, Papra computes a **SHA-256 hash** of its content and checks for a matching document in the organization.
+
+- **No matching document:** Papra adds the new document as usual.
+- **A matching document already exists outside the trash:** Papra rejects the upload as a duplicate.
+- **A matching document is in the trash:** Papra restores the existing document instead of creating a new copy and updates its metadata for the new upload. Its name is updated to the uploaded filename, existing tags are removed, and [tagging rules](/docs/user-guide/tagging-rules) are applied again.
+
+Deduplication is scoped to an organization. The same file can be added to two different organizations independently.
+
+## Only file content matters
+
+Filenames, upload dates, and metadata managed by Papra do not affect deduplication. The comparison is based on the file's bytes, not its name or how it looks.
+
+For example:
+
+- Uploading the same file as `invoice.pdf` and then `invoice-copy.pdf` is a duplicate.
+- Two files named `invoice.pdf` with different content are separate documents.
+- Two scans of the same paper are not duplicates unless their file content is identical.
+
+Changes to metadata embedded inside a file change its bytes and therefore its hash. This is different from changing a document's name or tags within Papra, which leaves the [original file unchanged](/docs/concepts/original-document-preservation).
+
+## How the comparison works
+
+### Content hashing
+
+Papra computes SHA-256 while streaming the upload, without an extra read of the file solely to calculate the hash. The hash is stored in the database as a 64-character hexadecimal string.
+
+### Database uniqueness
+
+A composite unique index enforces uniqueness for the organization and original content hash:
+
+```sql
+UNIQUE (organization_id, original_sha256_hash)
+```
+
+This constraint covers documents in the trash too. Re-uploading a trashed file restores that document rather than inserting another record with the same hash.

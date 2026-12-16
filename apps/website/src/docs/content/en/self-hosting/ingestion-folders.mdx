@@ -1,0 +1,65 @@
+---
+title: Ingestion folders
+description: Watch a directory for incoming documents, route them to organizations, and choose what happens to files after import.
+---
+
+Papra can watch a directory and automatically import files placed there, for example by a network scanner. Each organization has its own subdirectory under one ingestion root. Papra watches those subdirectories recursively; it ignores files outside organization directories.
+
+```text
+ingestion/
+├── org_abc123/
+│   ├── document.pdf
+│   └── report.docx
+├── org_def456/
+│   └── file.txt
+└── foo.txt            # ignored
+```
+
+## Enable the watcher
+
+For an existing [Docker Compose installation](/docs/self-hosting/installation/docker-compose), create a host directory named `ingestion` next to your Compose file. Ensure the Papra process can read, write, and move files there. Merge the following settings into the existing service, keeping its other environment variables and volumes:
+
+```yaml
+services:
+  papra:
+    environment:
+      INGESTION_FOLDER_IS_ENABLED: "true"
+    volumes:
+      - ./app-data:/app/app-data
+      - ./ingestion:/app/ingestion
+```
+
+Run `docker compose up -d` to apply the change. Outside Docker, enable `INGESTION_FOLDER_IS_ENABLED` and set `INGESTION_FOLDER_ROOT_PATH` to the directory to watch (default `./ingestion`).
+
+Find your organization ID in the Papra URL (`/organizations/org_…`). On the host, create a directory with that exact ID and add a test file, replacing the example ID:
+
+```bash
+mkdir -p ./ingestion/org_abc123
+printf 'Ingestion test\n' > ./ingestion/org_abc123/hello.txt
+```
+
+Check for `hello.txt` in the organization. By default, Papra deletes the source file after successful ingestion.
+
+## Choose what happens after import
+
+- **Delete (default):** `INGESTION_FOLDER_POST_PROCESSING_STRATEGY=delete` removes the source file after import.
+- **Move:** Set `INGESTION_FOLDER_POST_PROCESSING_STRATEGY=move` to keep processed files in `INGESTION_FOLDER_POST_PROCESSING_MOVE_FOLDER_PATH` (default `./ingestion-done`). For example, `org_abc123/file.pdf` moves to `org_abc123/ingestion-done/file.pdf`.
+- **On failure:** Papra moves the file to `INGESTION_FOLDER_ERROR_FOLDER_PATH` (default `./ingestion-error`) rather than deleting it.
+
+Both destination paths are relative to the organization's ingestion directory. Papra ignores the done and error directories when watching for new files.
+
+If a [duplicate document](/docs/concepts/document-deduplication) is already present in the organization and is not in the trash, Papra skips the import but still applies the success strategy. When moving a file into a done or error directory, Papra discards the source if the destination has the same name and content. If the names match but the contents differ, it adds a timestamp to the moved file's name.
+
+## Watcher settings
+
+Papra ignores system files such as `.DS_Store`, `Thumbs.db`, and `desktop.ini`. Set `INGESTION_FOLDER_IGNORED_PATTERNS` to replace the [default ignore patterns](https://github.com/papra-hq/papra/blob/main/apps/papra-server/src/modules/ingestion-folders/ingestion-folders.constants.ts).
+
+Papra uses native filesystem notifications by default. If changes are missed (for example, with Docker on Windows), switch to polling. The default polling interval is 2,000 milliseconds:
+
+```yaml
+environment:
+  INGESTION_FOLDER_WATCHER_USE_POLLING: "true"
+  INGESTION_FOLDER_WATCHER_POLLING_INTERVAL_MS: "2000"
+```
+
+See the [configuration reference](https://docs.papra.app/self-hosting/configuration) for all `INGESTION_FOLDER_` options.

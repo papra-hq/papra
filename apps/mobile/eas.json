@@ -5,8 +5,16 @@
   },
   "build": {
     "production": {
-      "node": "26.1.0",
+      "node": "26.15.0",
       "autoIncrement": true
+    },
+    "release-apk": {
+      "extends": "production",
+      "distribution": "internal",
+      "autoIncrement": false,
+      "android": {
+        "buildType": "apk"
+      }
     },
     "preview": {
       "extends": "production",
@@ -15,6 +23,9 @@
     },
     "development": {
       "extends": "production",
+      "env": {
+        "APP_VARIANT": "development"
+      },
       "developmentClient": true,
       "distribution": "internal",
       "autoIncrement": false

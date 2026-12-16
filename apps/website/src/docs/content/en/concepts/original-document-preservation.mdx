@@ -1,0 +1,41 @@
+---
+title: Original document preservation
+description: Understand why Papra preserves your original files and how processing leaves them unchanged.
+---
+
+Papra follows a **no-mutation principle**: documents are never modified after upload. When you retrieve a document, you get the same file content you uploaded.
+
+The mental model is simple: **"If I input X, I'll retrieve X."**
+
+## What stays unchanged
+
+Papra does not:
+
+- Convert your original document to a different format.
+- Inject metadata into the file itself.
+- Add an OCR text layer to a scanned PDF.
+- Apply processing that modifies the original file.
+
+Extracting text for search or organizing a document with tags does not rewrite the original. Information Papra manages about a document is separate from the file itself.
+
+For example, a scanned PDF stays a scanned PDF when you download it, even if Papra has extracted its text for [search](/docs/user-guide/advanced-search).
+
+## Why preserve originals?
+
+### Trust and reliability
+
+An archive should let you retrieve your documents in their original form. Whether you store legal documents, medical records, or personal photos, you should not have to wonder whether processing changed the file.
+
+### Simplicity
+
+You do not need to choose between an original and a processed version, or keep track of format conversions, OCR overlays, and embedded metadata changes. The file you upload is the file you retrieve.
+
+### Room for future enhancements
+
+This design does not rule out offering a separate processed version alongside an original in the future. That is a possible extension, not a current feature or a reason to modify originals.
+
+## Preservation is not retention
+
+Keeping a file unchanged does not mean keeping it forever. [Organization deletion and purge](/docs/concepts/organization-deletion-purge) explains when an organization's documents are permanently removed.
+
+Papra also uses the original file content for [document deduplication](/docs/concepts/document-deduplication), so uploading an identical file does not create another copy in the same organization.
