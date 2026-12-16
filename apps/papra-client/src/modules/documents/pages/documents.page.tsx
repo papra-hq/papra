@@ -87,18 +87,17 @@ export const DocumentsPage: Component = () => {
     return next;
   };
 
-  const getListKey = createMemo(() => [
-    'organizations',
-    params.organizationId,
-    'documents',
-    'list',
-    getPagination(),
-    debouncedSearchQuery(),
-    getSortField(),
-    getSortOrder(),
-  ]);
   const documentsQuery = useQuery(() => ({
-    queryKey: getListKey(),
+    queryKey: [
+      'organizations',
+      params.organizationId,
+      'documents',
+      'list',
+      getPagination(),
+      debouncedSearchQuery(),
+      getSortField(),
+      getSortOrder(),
+    ],
     queryFn: async () =>
       fetchOrganizationDocuments({
         organizationId: params.organizationId,
@@ -110,24 +109,8 @@ export const DocumentsPage: Component = () => {
     placeholderData: keepPreviousData,
   }));
 
-  // A refresh from another row must not replace the open tag picker.
-  const [getEditingPage, setEditingPage] = createSignal<{
-    key: ReturnType<typeof getListKey>;
-    data: typeof documentsQuery.data;
-  }>();
-  const getPage = () => {
-    const page = getEditingPage();
-    return page?.key === getListKey() ? page.data : documentsQuery.data;
-  };
   const { tagsColumn, documentDateColumn, createdAtColumn } = createDocumentMetadataColumns({
     hideOnSmallScreens: false,
-    onTagPickerOpenChange: (open) => {
-      if (open && !documentsQuery.isPlaceholderData) {
-        setEditingPage({ key: getListKey(), data: documentsQuery.data });
-      } else {
-        setEditingPage(undefined);
-      }
-    },
   });
 
   const customPropertyDefinitionsQuery = useQuery(() =>
@@ -190,13 +173,13 @@ export const DocumentsPage: Component = () => {
 
   const getEffectiveCount = () => {
     if (getSelectAllMatchingQuery()) {
-      return getPage()?.documentsCount ?? 0;
+      return documentsQuery.data?.documentsCount ?? 0;
     }
     return getSelectedIds().length;
   };
 
   const isAllPageSelected = createMemo(() => {
-    const docs = getPage()?.documents ?? [];
+    const docs = documentsQuery.data?.documents ?? [];
     if (docs.length === 0) {
       return false;
     }
@@ -205,8 +188,8 @@ export const DocumentsPage: Component = () => {
   });
 
   const hasMoreThanPage = createMemo(() => {
-    const total = getPage()?.documentsCount ?? 0;
-    const shown = getPage()?.documents.length ?? 0;
+    const total = documentsQuery.data?.documentsCount ?? 0;
+    const shown = documentsQuery.data?.documents.length ?? 0;
     return total > shown;
   });
 
@@ -339,7 +322,7 @@ export const DocumentsPage: Component = () => {
   return (
     <div class="p-6 mt-4 pb-32">
       <Suspense>
-        {getPage()?.documents?.length === 0 && debouncedSearchQuery().length === 0 ? (
+        {documentsQuery.data?.documents?.length === 0 && debouncedSearchQuery().length === 0 ? (
           <>
             <h2 class="text-xl font-bold ">{t('documents.list.no-documents.title')}</h2>
 
@@ -422,11 +405,11 @@ export const DocumentsPage: Component = () => {
                     <Show
                       when={debouncedSearchQuery().length > 0}
                       fallback={t('documents.list.search.total-count-no-query', {
-                        count: getPage()?.documentsCount ?? 0,
+                        count: documentsQuery.data?.documentsCount ?? 0,
                       })}
                     >
                       {t('documents.list.search.total-count-with-query', {
-                        count: getPage()?.documentsCount ?? 0,
+                        count: documentsQuery.data?.documentsCount ?? 0,
                       })}
                     </Show>
                   </span>
@@ -463,11 +446,11 @@ export const DocumentsPage: Component = () => {
                       <Show
                         when={debouncedSearchQuery().length > 0}
                         fallback={t('documents.list.batch.select-all', {
-                          count: getPage()?.documentsCount ?? 0,
+                          count: documentsQuery.data?.documentsCount ?? 0,
                         })}
                       >
                         {t('documents.list.batch.select-all-matching', {
-                          count: getPage()?.documentsCount ?? 0,
+                          count: documentsQuery.data?.documentsCount ?? 0,
                         })}
                       </Show>
                     </Button>
@@ -511,13 +494,17 @@ export const DocumentsPage: Component = () => {
               </Show>
             </div>
 
-            <Show when={debouncedSearchQuery().length > 0 && getPage()?.documents.length === 0}>
+            <Show
+              when={
+                debouncedSearchQuery().length > 0 && documentsQuery.data?.documents.length === 0
+              }
+            >
               <p class="text-muted-foreground mt-1 mb-6">{t('documents.list.no-results')}</p>
             </Show>
 
             <DocumentsPaginatedList
-              documents={getPage()?.documents ?? []}
-              documentsCount={getPage()?.documentsCount ?? 0}
+              documents={documentsQuery.data?.documents ?? []}
+              documentsCount={documentsQuery.data?.documentsCount ?? 0}
               getPagination={getPagination}
               setPagination={setPagination}
               enableBatchSelection

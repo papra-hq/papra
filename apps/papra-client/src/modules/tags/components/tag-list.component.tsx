@@ -2,17 +2,19 @@ import type { PopoverTriggerProps } from '@kobalte/core/popover';
 import type { Component, ComponentProps } from 'solid-js';
 import type { Tag } from '../tags.types';
 import { useQuery } from '@tanstack/solid-query';
-import { createEffect, createSignal, For, onCleanup, splitProps, Suspense } from 'solid-js';
+import { createEffect, createSignal, For, splitProps, Suspense } from 'solid-js';
 import { useI18n } from '@/modules/i18n/i18n.provider';
-import { queryClient } from '@/modules/shared/query/query-client';
+import { useI18nApiErrors } from '@/modules/shared/http/composables/i18n-api-errors';
 import { cn } from '@/modules/shared/style/cn';
 import { Button } from '@/modules/ui/components/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/modules/ui/components/popover';
+import { createToast } from '@/modules/ui/components/sonner';
 import { TextField, TextFieldRoot } from '@/modules/ui/components/textfield';
 import { CreateTagModal } from '../pages/tags.page';
-import { addTagToDocument, fetchTags, removeTagFromDocument } from '../tags.services';
+import { fetchTags } from '../tags.services';
 import { TagPickerList } from './tag-picker-list.component';
 import { Tag as TagComponent, TagLink } from './tag.component';
+import { useDocumentTags } from './use-document-tags.hook';
 import { useTagPicker } from './use-tag-picker.hook';
 
 export const TagPickerFilter: Component<{
@@ -241,73 +243,23 @@ export const DocumentTagsList: Component<
     tags: Tag[];
     documentId: string;
     organizationId: string;
-    onOpenChange?: (open: boolean) => void;
   } & Pick<ComponentProps<typeof TagList>, 'tagClass' | 'asLink' | 'triggerClass'>
 > = (props) => {
-  const [getDocumentsTags, setDocumentsTags] = createSignal<Tag[]>(props.tags);
+  const { getTags, updateTags, isOpen, onOpenChange } = useDocumentTags(props);
+  const { getErrorMessage } = useI18nApiErrors();
   const [rest] = splitProps(props, ['tagClass', 'asLink', 'triggerClass']);
-  const [isOpen, setIsOpen] = createSignal(false);
-  let refreshPending = false;
-
-  const refreshList = () => {
-    if (refreshPending) {
-      refreshPending = false;
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', props.organizationId, 'documents', 'list'],
-      });
-    }
-  };
-
-  const onOpenChange = (open: boolean) => {
-    if (open === isOpen()) {
-      return;
-    }
-    setIsOpen(open);
-    props.onOpenChange?.(open);
-    if (!open) {
-      refreshList();
-    }
-  };
-  onCleanup(() => onOpenChange(false));
 
   const onTagsChange = async (tags: Tag[]) => {
-    const currentTags = getDocumentsTags();
-    const addedTags = tags.filter((tag) => !currentTags.find((t) => t.id === tag.id));
-    const removedTags = currentTags.filter((tag) => !tags.find((t) => t.id === tag.id));
-
-    // Optimistic update
-    setDocumentsTags(tags);
-
-    await Promise.all(
-      addedTags.map(async (tag) =>
-        addTagToDocument({
-          documentId: props.documentId,
-          organizationId: props.organizationId,
-          tagId: tag.id,
-        }),
-      ),
-    );
-
-    await Promise.all(
-      removedTags.map(async (tag) =>
-        removeTagFromDocument({
-          documentId: props.documentId,
-          organizationId: props.organizationId,
-          tagId: tag.id,
-        }),
-      ),
-    );
-
-    // Refetching replaces the row, so wait until the user finishes picking tags.
-    refreshPending = true;
-    if (!isOpen()) {
-      refreshList();
+    try {
+      await updateTags(tags);
+    } catch (error) {
+      createToast({ message: getErrorMessage({ error }), type: 'error' });
     }
   };
 
   return (
     <TagList
-      tags={getDocumentsTags()}
+      tags={getTags()}
       open={isOpen()}
       onOpenChange={onOpenChange}
       organizationId={props.organizationId}
