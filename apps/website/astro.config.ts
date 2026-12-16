@@ -47,8 +47,8 @@ export default defineConfig({
 
   output: 'static',
 
-  // We don't need sessions, and to prevent cf from provisionning a KV store for us, we use the null driver.
-  session: false,
+  // The Cloudflare adapter provisions SESSION KV even with `session: false` unless a driver is set.
+  session: enableCloudflareAdapter ? { driver: { entrypoint: 'unstorage/drivers/null' } } : false,
 
   adapter: enableCloudflareAdapter
     ? cloudflare({
