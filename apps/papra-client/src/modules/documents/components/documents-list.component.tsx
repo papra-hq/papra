@@ -15,7 +15,7 @@ import {
   getCoreRowModel,
   getPaginationRowModel,
 } from '@tanstack/solid-table';
-import { createMemo, For, Match, mergeProps, Show, Switch } from 'solid-js';
+import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { indexCustomPropertyValues } from '@/modules/custom-properties/custom-properties.models';
 import { RelativeTime } from '@/modules/i18n/components/RelativeTime';
 import { useI18n } from '@/modules/i18n/i18n.provider';
@@ -361,12 +361,6 @@ export const DocumentsPaginatedList: Component<{
     manualSorting: true,
   });
 
-  // TanStack rebuilds rows and cells on refetch. Keep controls mounted and update their context.
-  const getRowIds = () => table.getRowModel().rows.map((row) => row.id);
-  const getCellRenderers = createMemo(() =>
-    table.getVisibleLeafColumns().map((column) => column.columnDef.cell),
-  );
-
   return (
     <div>
       <Switch>
@@ -416,23 +410,21 @@ export const DocumentsPaginatedList: Component<{
             </TableHeader>
 
             <TableBody>
-              <For each={getRowIds()}>
-                {(id) => {
-                  const getRow = createMemo(() => table.getRow(id));
-                  return (
-                    <TableRow data-state={getRow().getIsSelected() && 'selected'}>
-                      <For each={getCellRenderers()}>
-                        {(render, index) => {
-                          const context = mergeProps(() =>
-                            getRow().getVisibleCells()[index()].getContext(),
-                          );
-                          return <TableCell>{flexRender(render, context)}</TableCell>;
-                        }}
+              <Show when={table.getRowModel().rows?.length}>
+                <For each={table.getRowModel().rows}>
+                  {(row) => (
+                    <TableRow data-state={row.getIsSelected() && 'selected'}>
+                      <For each={row.getVisibleCells()}>
+                        {(cell) => (
+                          <TableCell>
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </TableCell>
+                        )}
                       </For>
                     </TableRow>
-                  );
-                }}
-              </For>
+                  )}
+                </For>
+              </Show>
             </TableBody>
           </Table>
 

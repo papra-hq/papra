@@ -92,7 +92,6 @@ export const DocumentsPage: Component = () => {
       'organizations',
       params.organizationId,
       'documents',
-      'list',
       getPagination(),
       debouncedSearchQuery(),
       getSortField(),

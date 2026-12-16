@@ -280,21 +280,8 @@ const DocumentOpenWithDropdown: Component<{ document: Document; organizationId: 
 };
 
 export const DocumentPage: Component = () => {
-  const params = useParams();
-
-  // Keep drafts and delayed saves bound to the document that started them.
-  return (
-    <Show when={params.documentId} keyed>
-      {(documentId) => {
-        const { organizationId } = params;
-        return <DocumentDetails documentId={documentId} organizationId={organizationId} />;
-      }}
-    </Show>
-  );
-};
-
-const DocumentDetails: Component<{ documentId: string; organizationId: string }> = (params) => {
   const { t, formatRelativeTime } = useI18n();
+  const params = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const { deleteDocument } = useDeleteDocument();
   const { downloadDocument } = useDownloadDocument();
