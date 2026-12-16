@@ -20,6 +20,14 @@ export const DocumentColumnsPicker: Component<{
   onRetry: () => void;
 }> = (props) => {
   const { t } = useI18n();
+  let options: HTMLDivElement;
+
+  const retry = () => {
+    // Retry can disappear or become disabled as soon as the request starts.
+    options.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus();
+    props.onRetry();
+  };
+
   const updateColumns = (ids: string[] | undefined, focusTarget = document.activeElement) => {
     if (!ids) {
       return;
@@ -33,7 +41,7 @@ export const DocumentColumnsPicker: Component<{
   };
 
   return (
-    <Popover placement="bottom-end">
+    <Popover placement="bottom-end" flip>
       <PopoverTrigger
         as={Button}
         variant="outline"
@@ -74,14 +82,19 @@ export const DocumentColumnsPicker: Component<{
               size="sm"
               class="h-auto p-0 mt-2"
               isLoading={props.isRetrying}
-              onClick={props.onRetry}
+              onClick={retry}
             >
               {t('documents.list.columns.retry')}
             </Button>
           </div>
         </Show>
 
-        <div class="relative min-h-16 max-h-80 overflow-y-auto p-2">
+        <div
+          ref={(element) => {
+            options = element;
+          }}
+          class="relative min-h-16 max-h-80 overflow-y-auto p-2"
+        >
           <For each={props.layout.orderedIds}>
             {(columnId, index) => {
               const isSelected = () => props.layout.tableState.columnVisibility[columnId];

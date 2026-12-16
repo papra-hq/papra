@@ -382,6 +382,7 @@ export const translations = {
   'documents.list.columns.load-error':
     'Could not load custom properties. Your saved column choices are preserved.',
   'documents.list.columns.retry': 'Retry',
+  'documents.list.columns.custom': '{{ name }} (custom)',
   'documents.list.columns.move-earlier': 'Move {{ name }} earlier',
   'documents.list.columns.move-later': 'Move {{ name }} later',
   'documents.list.columns.boolean.true': 'Yes',

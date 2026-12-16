@@ -205,12 +205,12 @@ const DocumentCustomPropertyValue: Component<{
       when={displayValue()}
       keyed
       fallback={
-        <span
-          class="text-muted-foreground/50"
-          aria-label={t('documents.custom-properties.no-value')}
-        >
-          -
-        </span>
+        <>
+          <span aria-hidden="true" class="text-muted-foreground/50">
+            -
+          </span>
+          <span class="sr-only">{t('documents.custom-properties.no-value')}</span>
+        </>
       }
     >
       {(value) => (
@@ -224,8 +224,10 @@ const DocumentCustomPropertyValue: Component<{
 
 export function createDocumentCustomPropertyColumnOptions({
   propertyDefinitions,
+  getLabel,
 }: {
   propertyDefinitions: CustomPropertyDefinition[];
+  getLabel: (name: string) => string;
 }): DocumentColumnOption[] {
   // Share one lazy index across visible property cells for each result row.
   const valuesByRow = new WeakMap<Document, Map<string, unknown>>();
@@ -236,10 +238,11 @@ export function createDocumentCustomPropertyColumnOptions({
       const id = getCustomPropertyDocumentColumnId({
         propertyDefinitionId: definition.id,
       });
+      const label = getLabel(definition.name);
 
       return {
         id,
-        label: definition.name,
+        label,
         column: {
           id,
           accessorFn: (document) => {
@@ -251,8 +254,8 @@ export function createDocumentCustomPropertyColumnOptions({
             return values.get(definition.id);
           },
           header: () => (
-            <span class="block max-w-48 truncate" title={definition.name}>
-              {definition.name}
+            <span class="block max-w-48 truncate" title={label}>
+              {label}
             </span>
           ),
           enableSorting: false,

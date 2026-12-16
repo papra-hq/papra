@@ -95,6 +95,7 @@ export const DocumentsPage: Component = () => {
       'organizations',
       params.organizationId,
       'documents',
+      'list',
       getPagination(),
       debouncedSearchQuery(),
       getSortField(),
@@ -114,31 +115,40 @@ export const DocumentsPage: Component = () => {
   const customPropertyDefinitionsQuery = useQuery(() =>
     getCustomPropertyDefinitionsQueryOptions({ organizationId: params.organizationId }),
   );
-  // Reading uncached query data would suspend the entire document list.
   const getCustomPropertyDefinitions = () =>
     customPropertyDefinitionsQuery.dataUpdatedAt > 0
       ? (customPropertyDefinitionsQuery.data?.propertyDefinitions ?? [])
       : [];
-  const getDocumentColumnOptions = createMemo<DocumentColumnOption[]>(() => [
-    {
-      id: tagsColumn.accessorKey,
-      label: t('documents.list.table.headers.tags'),
-      column: tagsColumn,
-    },
-    {
-      id: documentDateColumn.accessorKey,
-      label: t('documents.list.table.headers.document-date'),
-      column: documentDateColumn,
-    },
-    {
-      id: createdAtColumn.accessorKey,
-      label: t('documents.list.table.headers.created'),
-      column: createdAtColumn,
-    },
-    ...createDocumentCustomPropertyColumnOptions({
+  const getDocumentColumnOptions = createMemo<DocumentColumnOption[]>(() => {
+    const builtInColumns = [
+      {
+        id: tagsColumn.accessorKey,
+        label: t('documents.list.table.headers.tags'),
+        column: tagsColumn,
+      },
+      {
+        id: documentDateColumn.accessorKey,
+        label: t('documents.list.table.headers.document-date'),
+        column: documentDateColumn,
+      },
+      {
+        id: createdAtColumn.accessorKey,
+        label: t('documents.list.table.headers.created'),
+        column: createdAtColumn,
+      },
+    ];
+    const builtInLabels = new Set([
+      t('documents.list.table.headers.file-name'),
+      ...builtInColumns.map(({ label }) => label),
+      t('documents.list.table.headers.actions'),
+    ]);
+    const customColumns = createDocumentCustomPropertyColumnOptions({
       propertyDefinitions: getCustomPropertyDefinitions(),
-    }),
-  ]);
+      getLabel: (name) =>
+        builtInLabels.has(name) ? t('documents.list.columns.custom', { name }) : name,
+    });
+    return [...builtInColumns, ...customColumns];
+  });
   const getColumnLayout = createMemo(() =>
     createDocumentColumnLayout({
       columns: getDocumentColumnOptions(),

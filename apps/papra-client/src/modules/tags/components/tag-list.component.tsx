@@ -2,7 +2,7 @@ import type { PopoverTriggerProps } from '@kobalte/core/popover';
 import type { Component, ComponentProps } from 'solid-js';
 import type { Tag } from '../tags.types';
 import { useQuery } from '@tanstack/solid-query';
-import { createEffect, createSignal, For, splitProps, Suspense } from 'solid-js';
+import { createEffect, createSignal, For, onCleanup, splitProps, Suspense } from 'solid-js';
 import { useI18n } from '@/modules/i18n/i18n.provider';
 import { queryClient } from '@/modules/shared/query/query-client';
 import { cn } from '@/modules/shared/style/cn';
@@ -177,6 +177,8 @@ const TagPicker: Component<{
 export const TagList: Component<{
   tags: Tag[];
   onChange?: (tags: Tag[]) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   asLink?: boolean;
   tagClass?: string;
   triggerClass?: string;
@@ -185,17 +187,12 @@ export const TagList: Component<{
   const TagItem = (props.asLink ?? true) ? TagLink : TagComponent;
   // oxlint-disable-next-line no-unassigned-vars -- assigned via Solid ref binding in JSX
   let containerRef: HTMLDivElement | undefined;
-  const [isOpen, setIsOpen] = createSignal(false);
-
-  const handleTagsChange = (tags: Tag[]) => {
-    props.onChange?.(tags);
-  };
 
   return (
     <div ref={containerRef} class="flex flex-wrap items-center gap-1">
       <For each={props.tags}>{(tag) => <TagItem {...tag} class={props.tagClass} />}</For>
 
-      <Popover anchorRef={() => containerRef} open={isOpen()} onOpenChange={setIsOpen}>
+      <Popover anchorRef={() => containerRef} open={props.open} onOpenChange={props.onOpenChange}>
         <PopoverTrigger
           as={(triggerProps: PopoverTriggerProps) => (
             <Button
@@ -228,9 +225,9 @@ export const TagList: Component<{
           >
             <TagPicker
               selectedTags={props.tags}
-              onChange={handleTagsChange}
+              onChange={props.onChange}
               organizationId={props.organizationId}
-              isOpen={isOpen()}
+              isOpen={props.open}
             />
           </Suspense>
         </PopoverContent>
@@ -248,6 +245,25 @@ export const DocumentTagsList: Component<
 > = (props) => {
   const [getDocumentsTags, setDocumentsTags] = createSignal<Tag[]>(props.tags);
   const [rest] = splitProps(props, ['tagClass', 'asLink', 'triggerClass']);
+  const [isOpen, setIsOpen] = createSignal(false);
+  let refreshPending = false;
+
+  const refreshList = () => {
+    if (refreshPending) {
+      refreshPending = false;
+      void queryClient.invalidateQueries({
+        queryKey: ['organizations', props.organizationId, 'documents', 'list'],
+      });
+    }
+  };
+
+  const onOpenChange = (open: boolean) => {
+    setIsOpen(open);
+    if (!open) {
+      refreshList();
+    }
+  };
+  onCleanup(() => onOpenChange(false));
 
   const onTagsChange = async (tags: Tag[]) => {
     const currentTags = getDocumentsTags();
@@ -277,14 +293,18 @@ export const DocumentTagsList: Component<
       ),
     );
 
-    await queryClient.invalidateQueries({
-      queryKey: ['organizations', props.organizationId, 'documents', props.documentId, 'tags'],
-    });
+    // Refetching replaces the row, so wait until the user finishes picking tags.
+    refreshPending = true;
+    if (!isOpen()) {
+      refreshList();
+    }
   };
 
   return (
     <TagList
       tags={getDocumentsTags()}
+      open={isOpen()}
+      onOpenChange={onOpenChange}
       organizationId={props.organizationId}
       onChange={onTagsChange}
       {...rest}
