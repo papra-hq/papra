@@ -1,6 +1,5 @@
 import type { RowSelectionState, SortingState } from '@tanstack/solid-table';
 import type { Component, Setter } from 'solid-js';
-import type { DocumentColumnOption } from '../components/documents-list.component';
 import type { BatchTargetFilter } from '../documents-batch.services';
 import type { DocumentSearchSortField, DocumentSearchSortOrder } from '../documents.constants';
 import { useParams } from '@solidjs/router';
@@ -23,8 +22,7 @@ import { DocumentColumnsPicker } from '../components/document-columns-picker.com
 import { DocumentUploadArea } from '../components/document-upload-area.component';
 import { DocumentsBatchTagDialog } from '../components/documents-batch-tag-dialog.component';
 import {
-  createDocumentCustomPropertyColumnOptions,
-  createDocumentMetadataColumns,
+  createDocumentColumnOptions,
   DocumentsPaginatedList,
   standardActionsColumn,
 } from '../components/documents-list.component';
@@ -35,7 +33,7 @@ import {
   DOCUMENT_SEARCH_SORT_FIELDS,
   DOCUMENT_SEARCH_SORT_ORDERS,
 } from '../documents.constants';
-import { createDocumentColumnLayout, getCustomColumnLabels } from '../document-columns.models';
+import { createDocumentColumnLayout } from '../document-columns.models';
 import { createDocumentColumnPreferences } from '../document-columns.preferences';
 import { fetchOrganizationDocuments } from '../documents.services';
 
@@ -108,51 +106,16 @@ export const DocumentsPage: Component = () => {
     placeholderData: keepPreviousData,
   }));
 
-  const { tagsColumn, documentDateColumn, createdAtColumn } = createDocumentMetadataColumns({
-    hideOnSmallScreens: false,
-  });
-
   const customPropertyDefinitionsQuery = useQuery(() =>
     getCustomPropertyDefinitionsQueryOptions({ organizationId: params.organizationId }),
   );
-  const getCustomPropertyDefinitions = () =>
-    customPropertyDefinitionsQuery.dataUpdatedAt > 0
-      ? (customPropertyDefinitionsQuery.data?.propertyDefinitions ?? [])
-      : [];
-  const getDocumentColumnOptions = createMemo<DocumentColumnOption[]>(() => {
-    const builtInColumns = [
-      {
-        id: tagsColumn.accessorKey,
-        label: t('documents.list.table.headers.tags'),
-        column: tagsColumn,
-      },
-      {
-        id: documentDateColumn.accessorKey,
-        label: t('documents.list.table.headers.document-date'),
-        column: documentDateColumn,
-      },
-      {
-        id: createdAtColumn.accessorKey,
-        label: t('documents.list.table.headers.created'),
-        column: createdAtColumn,
-      },
-    ];
-    const propertyDefinitions = getCustomPropertyDefinitions();
-    const labels = getCustomColumnLabels({
-      builtInLabels: [
-        t('documents.list.table.headers.file-name'),
-        ...builtInColumns.map(({ label }) => label),
-        t('documents.list.table.headers.actions'),
-      ],
-      names: propertyDefinitions.map(({ name }) => name),
-      formatCustom: (name) => t('documents.list.columns.custom', { name }),
-    });
-    const customColumns = createDocumentCustomPropertyColumnOptions({
-      propertyDefinitions,
-      getLabel: (name) => labels.get(name) ?? name,
-    });
-    return [...builtInColumns, ...customColumns];
-  });
+  const getDocumentColumnOptions = createMemo(() =>
+    createDocumentColumnOptions(
+      customPropertyDefinitionsQuery.dataUpdatedAt > 0
+        ? (customPropertyDefinitionsQuery.data?.propertyDefinitions ?? [])
+        : [],
+    ),
+  );
   const getColumnLayout = createMemo(() =>
     createDocumentColumnLayout({
       columns: getDocumentColumnOptions(),

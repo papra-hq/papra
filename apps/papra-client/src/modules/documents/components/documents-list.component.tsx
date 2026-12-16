@@ -5,6 +5,7 @@ import type {
   CustomPropertyType,
 } from '@/modules/custom-properties/custom-properties.types';
 import type { Document } from '../documents.types';
+import type { TranslationKeys } from '@/modules/i18n/locales.types';
 import type { Pagination } from '@/modules/shared/pagination/pagination.types';
 import type { Tag } from '@/modules/tags/tags.types';
 import { formatBytes } from '@corentinth/chisels';
@@ -45,6 +46,7 @@ import {
 } from '../document.models';
 import {
   formatDocumentCustomPropertyValue,
+  getCustomColumnLabels,
   getCustomPropertyDocumentColumnId,
 } from '../document-columns.models';
 import { DocumentManagementDropdown } from './document-management-dropdown.component';
@@ -84,21 +86,20 @@ const selectionColumn: ColumnDef<Document> = {
   enableHiding: false,
 };
 
-export function createDocumentMetadataColumns({
-  hideOnSmallScreens = true,
-}: {
-  hideOnSmallScreens?: boolean;
-} = {}) {
-  const visibilityClass = hideOnSmallScreens ? 'hidden sm:block' : 'block';
+function columnHeader(labelKey: TranslationKeys, className: string) {
+  return {
+    meta: { labelKey },
+    header: () => {
+      const { t } = useI18n();
+      return <span class={className}>{t(labelKey)}</span>;
+    },
+  };
+}
 
+function createDocumentMetadataColumns(visibilityClass: string) {
   return {
     documentDateColumn: {
-      header: () => {
-        const { t } = useI18n();
-        return (
-          <span class={visibilityClass}>{t('documents.list.table.headers.document-date')}</span>
-        );
-      },
+      ...columnHeader('documents.list.table.headers.document-date', visibilityClass),
       accessorKey: 'documentDate',
       enableSorting: true,
       cell: (data) => {
@@ -116,10 +117,7 @@ export function createDocumentMetadataColumns({
       },
     },
     createdAtColumn: {
-      header: () => {
-        const { t } = useI18n();
-        return <span class={visibilityClass}>{t('documents.list.table.headers.created')}</span>;
-      },
+      ...columnHeader('documents.list.table.headers.created', visibilityClass),
       accessorKey: 'createdAt',
       enableSorting: true,
       cell: (data) => (
@@ -130,10 +128,7 @@ export function createDocumentMetadataColumns({
       ),
     },
     tagsColumn: {
-      header: () => {
-        const { t } = useI18n();
-        return <span class={visibilityClass}>{t('documents.list.table.headers.tags')}</span>;
-      },
+      ...columnHeader('documents.list.table.headers.tags', visibilityClass),
       accessorKey: 'tags',
       enableSorting: false,
       cell: (data) => (
@@ -150,24 +145,20 @@ export function createDocumentMetadataColumns({
   } satisfies Record<string, ColumnDef<Document>>;
 }
 
-export const { documentDateColumn, createdAtColumn, tagsColumn } = createDocumentMetadataColumns();
+export const { documentDateColumn, createdAtColumn, tagsColumn } =
+  createDocumentMetadataColumns('hidden sm:block');
+const overviewColumns = createDocumentMetadataColumns('block');
 
 export const deletedAtColumn: ColumnDef<Document> = {
-  header: () => {
-    const { t } = useI18n();
-    return <span class="hidden sm:block">{t('documents.list.table.headers.deleted')}</span>;
-  },
+  ...columnHeader('documents.list.table.headers.deleted', 'hidden sm:block'),
   accessorKey: 'deletedAt',
   cell: (data) => (
     <RelativeTime class="text-muted-foreground hidden sm:block" date={data.getValue<Date>()} />
   ),
 };
 
-export const standardActionsColumn: ColumnDef<Document> = {
-  header: () => {
-    const { t } = useI18n();
-    return <span class="block text-right">{t('documents.list.table.headers.actions')}</span>;
-  },
+export const standardActionsColumn = {
+  ...columnHeader('documents.list.table.headers.actions', 'block text-right'),
   id: 'actions',
   enableSorting: false,
   cell: (data) => (
@@ -175,9 +166,9 @@ export const standardActionsColumn: ColumnDef<Document> = {
       <DocumentManagementDropdown document={data.row.original} />
     </div>
   ),
-};
+} satisfies ColumnDef<Document>;
 
-export type DocumentColumnOption = {
+type DocumentColumnOption = {
   id: string;
   label: string;
   column: ColumnDef<Document>;
@@ -221,23 +212,41 @@ const DocumentCustomPropertyValue: Component<{
   );
 };
 
-export function createDocumentCustomPropertyColumnOptions({
-  propertyDefinitions,
-  getLabel,
-}: {
-  propertyDefinitions: CustomPropertyDefinition[];
-  getLabel: (name: string) => string;
-}): DocumentColumnOption[] {
+const fileNameLabelKey = 'documents.list.table.headers.file-name';
+
+export function createDocumentColumnOptions(
+  propertyDefinitions: CustomPropertyDefinition[],
+): DocumentColumnOption[] {
+  const { t } = useI18n();
+  const builtIn = [
+    overviewColumns.tagsColumn,
+    overviewColumns.documentDateColumn,
+    overviewColumns.createdAtColumn,
+  ].map((column) => ({
+    id: column.accessorKey,
+    label: t(column.meta.labelKey),
+    column,
+  }));
+  const labels = getCustomColumnLabels({
+    builtInLabels: [
+      t(fileNameLabelKey),
+      ...builtIn.map(({ label }) => label),
+      t(standardActionsColumn.meta.labelKey),
+    ],
+    names: propertyDefinitions.map(({ name }) => name),
+    formatCustom: (name) => t('documents.list.columns.custom', { name }),
+  });
+
   // Share one lazy index across visible property cells for each result row.
   const valuesByRow = new WeakMap<Document, Map<string, unknown>>();
 
-  return propertyDefinitions
+  const custom = propertyDefinitions
     .toSorted((a, b) => a.displayOrder - b.displayOrder)
-    .map((definition) => {
+    .map<DocumentColumnOption>((definition) => {
       const id = getCustomPropertyDocumentColumnId({
         propertyDefinitionId: definition.id,
       });
-      const label = getLabel(definition.name);
+      const label = labels.get(definition.name) ?? definition.name;
 
       return {
         id,
@@ -264,6 +273,8 @@ export function createDocumentCustomPropertyColumnOptions({
         },
       };
     });
+
+  return [...builtIn, ...custom];
 }
 
 export const DocumentsPaginatedList: Component<{
@@ -284,7 +295,7 @@ export const DocumentsPaginatedList: Component<{
   const getColumns = createMemo<ColumnDef<Document>[]>(() => [
     ...(props.enableBatchSelection ? [selectionColumn] : []),
     {
-      header: () => t('documents.list.table.headers.file-name'),
+      header: () => t(fileNameLabelKey),
       id: 'name',
       accessorFn: (row) => row.name,
       enableSorting: true,
