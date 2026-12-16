@@ -81,7 +81,7 @@ export const DocumentColumnsPicker: Component<{
           </div>
         </Show>
 
-        <div class="min-h-16 max-h-80 overflow-y-auto p-2">
+        <div class="relative min-h-16 max-h-80 overflow-y-auto p-2">
           <For each={props.layout.orderedIds}>
             {(columnId, index) => {
               const isSelected = () => props.layout.tableState.columnVisibility[columnId];
