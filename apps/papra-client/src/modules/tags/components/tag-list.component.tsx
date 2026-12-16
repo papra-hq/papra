@@ -241,6 +241,7 @@ export const DocumentTagsList: Component<
     tags: Tag[];
     documentId: string;
     organizationId: string;
+    onOpenChange?: (open: boolean) => void;
   } & Pick<ComponentProps<typeof TagList>, 'tagClass' | 'asLink' | 'triggerClass'>
 > = (props) => {
   const [getDocumentsTags, setDocumentsTags] = createSignal<Tag[]>(props.tags);
@@ -258,7 +259,11 @@ export const DocumentTagsList: Component<
   };
 
   const onOpenChange = (open: boolean) => {
+    if (open === isOpen()) {
+      return;
+    }
     setIsOpen(open);
+    props.onOpenChange?.(open);
     if (!open) {
       refreshList();
     }

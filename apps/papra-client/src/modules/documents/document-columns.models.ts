@@ -76,6 +76,35 @@ export function createDocumentColumnLayout({
 
 export type DocumentColumnLayout = ReturnType<typeof createDocumentColumnLayout>;
 
+export function getCustomColumnLabels({
+  builtInLabels,
+  names,
+  formatCustom,
+}: {
+  builtInLabels: string[];
+  names: string[];
+  formatCustom: (name: string) => string;
+}) {
+  const reserved = new Set([...builtInLabels, ...names]);
+  const labels = new Map<string, string>();
+
+  for (const name of names) {
+    if (!builtInLabels.includes(name)) {
+      continue;
+    }
+
+    const base = formatCustom(name);
+    let label = base;
+    for (let number = 2; reserved.has(label); number++) {
+      label = `${base} ${number}`;
+    }
+    reserved.add(label);
+    labels.set(name, label);
+  }
+
+  return labels;
+}
+
 export function getCustomPropertyDocumentColumnId({
   propertyDefinitionId,
 }: {

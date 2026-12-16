@@ -6,6 +6,7 @@ import {
   createDocumentColumnLayout,
   deserializeDocumentColumnIds,
   formatDocumentCustomPropertyValue,
+  getCustomColumnLabels,
   getCustomPropertyDocumentColumnId,
   getDocumentColumnsStorageKey,
 } from './document-columns.models';
@@ -105,6 +106,23 @@ describe('document columns models', () => {
       expect(layout.move('tags', 'earlier')).toBeUndefined();
       expect(layout.move('createdAt', 'later')).toBeUndefined();
       expect(selectedColumnIds).to.eql(['tags', 'customProperty:a', 'createdAt']);
+    });
+
+    test('reserves existing custom names before qualifying conflicting column labels', () => {
+      const names = ['Date', 'Date (custom)', 'Date (custom) 2', 'Tags', 'Amount'];
+      const labels = getCustomColumnLabels({
+        builtInLabels: ['Date', 'Tags'],
+        names,
+        formatCustom: (name) => `${name} (custom)`,
+      });
+
+      expect(names.map((name) => labels.get(name) ?? name)).to.eql([
+        'Date (custom) 3',
+        'Date (custom)',
+        'Date (custom) 2',
+        'Tags (custom)',
+        'Amount',
+      ]);
     });
 
     test('names custom property column IDs without colliding with built-in columns', () => {

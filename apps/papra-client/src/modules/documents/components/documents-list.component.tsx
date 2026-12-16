@@ -86,8 +86,10 @@ const selectionColumn: ColumnDef<Document> = {
 
 export function createDocumentMetadataColumns({
   hideOnSmallScreens = true,
+  onTagPickerOpenChange,
 }: {
   hideOnSmallScreens?: boolean;
+  onTagPickerOpenChange?: (open: boolean) => void;
 } = {}) {
   const visibilityClass = hideOnSmallScreens ? 'hidden sm:block' : 'block';
 
@@ -140,6 +142,7 @@ export function createDocumentMetadataColumns({
       cell: (data) => (
         <DocumentTagsList
           tags={data.getValue<Tag[]>()}
+          onOpenChange={onTagPickerOpenChange}
           tagClass="text-xs text-muted-foreground"
           triggerClass="size-6"
           documentId={data.row.original.id}
