@@ -321,8 +321,8 @@ export const DocumentsPage: Component = () => {
           <>
             <h2 class="text-xl font-bold mb-4">{t('documents.list.title')}</h2>
 
-            <div class="flex items-center gap-2">
-              <div class="flex items-center max-w-md flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center min-w-40 max-w-md flex-1">
                 <TextFieldRoot class="flex-1">
                   <TextField
                     type="search"

@@ -52,7 +52,13 @@ export const DocumentColumnsPicker: Component<{
         </Show>
       </PopoverTrigger>
 
-      <PopoverContent class="w-80 p-0">
+      <PopoverContent
+        class="flex w-80 flex-col overflow-y-auto p-0"
+        style={{
+          'max-width': 'var(--kb-popper-content-available-width)',
+          'max-height': 'var(--kb-popper-content-available-height)',
+        }}
+      >
         <div class="border-b p-4">
           <PopoverTitle class="font-semibold">{t('documents.list.columns.title')}</PopoverTitle>
           <p class="mt-1 text-xs text-muted-foreground">
@@ -75,7 +81,7 @@ export const DocumentColumnsPicker: Component<{
           </div>
         </Show>
 
-        <div class="max-h-80 overflow-y-auto p-2">
+        <div class="min-h-16 max-h-80 overflow-y-auto p-2">
           <For each={props.layout.orderedIds}>
             {(columnId, index) => {
               const isSelected = () => props.layout.tableState.columnVisibility[columnId];
