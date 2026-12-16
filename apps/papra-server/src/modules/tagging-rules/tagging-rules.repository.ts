@@ -6,9 +6,10 @@ import type {
   TaggingRuleOperator,
 } from './tagging-rules.types';
 import { injectArguments } from '@corentinth/chisels';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import { createError } from '../shared/errors/errors';
 import { omitUndefined } from '../shared/objects';
+import { createTagNotFoundError } from '../tags/tags.errors';
 import { tagsTable } from '../tags/tags.table';
 import { aggregateTaggingRules } from './tagging-rules.repository.models';
 import {
@@ -127,11 +128,15 @@ async function getOrganizationEnabledTaggingRules({
 
 async function createTaggingRule({
   taggingRule,
+  tagIds,
   db,
 }: {
   taggingRule: DbInsertableTaggingRule;
+  tagIds: string[];
   db: Database;
 }) {
+  await ensureTagsBelongToOrganization({ organizationId: taggingRule.organizationId, tagIds, db });
+
   const [createdTaggingRule] = await db.insert(taggingRulesTable).values(taggingRule).returning();
 
   if (!createdTaggingRule) {
@@ -182,6 +187,8 @@ async function updateOrganizationTaggingRule({
 }) {
   const { name, description, enabled, conditionMatchMode, conditions, tagIds } = taggingRule;
 
+  await ensureTagsBelongToOrganization({ organizationId, tagIds, db });
+
   await db.transaction(async (tx) => {
     const [updatedTaggingRule] = await tx
       .update(taggingRulesTable)
@@ -220,6 +227,30 @@ async function updateOrganizationTaggingRule({
       .insert(taggingRuleActionsTable)
       .values(tagIds.map((tagId) => ({ taggingRuleId, tagId })));
   });
+}
+
+async function ensureTagsBelongToOrganization({
+  organizationId,
+  tagIds,
+  db,
+}: {
+  organizationId: string;
+  tagIds: string[];
+  db: Database;
+}) {
+  if (tagIds.length === 0) {
+    return;
+  }
+
+  const uniqueTagIds = [...new Set(tagIds)];
+  const [result] = await db
+    .select({ count: count() })
+    .from(tagsTable)
+    .where(and(eq(tagsTable.organizationId, organizationId), inArray(tagsTable.id, uniqueTagIds)));
+
+  if (result?.count !== uniqueTagIds.length) {
+    throw createTagNotFoundError();
+  }
 }
 
 async function createTaggingRuleConditions({
