@@ -1,23 +1,21 @@
+import type { CustomPropertyType } from '@/modules/custom-properties/custom-properties.types';
+import { createTable, getCoreRowModel } from '@tanstack/solid-table';
 import { describe, expect, test } from 'vitest';
+import { indexCustomPropertyValues } from '@/modules/custom-properties/custom-properties.models';
 import {
+  createDocumentColumnLayout,
   deserializeDocumentColumnIds,
   formatDocumentCustomPropertyValue,
   getCustomPropertyDocumentColumnId,
-  getDocumentColumnIdsForPicker,
   getDocumentColumnsStorageKey,
-  getSelectedDocumentColumns,
-  moveDocumentColumn,
-  toggleDocumentColumn,
 } from './document-columns.models';
 
 describe('document columns models', () => {
   describe('column preferences', () => {
     const columns = [
-      { id: 'tags' },
-      { id: 'documentDate' },
-      { id: 'createdAt' },
-      { id: 'customProperty:property-b' },
-      { id: 'customProperty:property-a' },
+      { id: 'tags', label: 'Tags' },
+      { id: 'documentDate', label: 'Date' },
+      { id: 'createdAt', label: 'Created' },
     ];
 
     test('uses an organization-specific local storage key', () => {
@@ -36,144 +34,77 @@ describe('document columns models', () => {
       expect(() => deserializeDocumentColumnIds('["tags",42]')).toThrow(TypeError);
     });
 
-    test('selects columns in the configured order and ignores removed columns', () => {
-      expect(
-        getSelectedDocumentColumns({
-          columns,
-          selectedColumnIds: ['createdAt', 'removed-column', 'tags'],
-        }),
-      ).to.eql([columns[2], columns[0]]);
+    test('keeps picker, headers and cells aligned as properties load or disappear', () => {
+      const selectedColumnIds = ['createdAt', 'customProperty:a', 'tags'];
+      const withProperties = [
+        ...columns,
+        { id: 'customProperty:b', label: 'Amount' },
+        { id: 'customProperty:a', label: 'Status' },
+      ];
+      const table = createTable({
+        data: [{}],
+        columns: [],
+        getCoreRowModel: getCoreRowModel(),
+        state: { columnPinning: { left: [], right: [] } },
+        onStateChange: () => {},
+        renderFallbackValue: null,
+      });
+
+      function checkLayout(available: typeof columns, selected: string[], visible: string[]) {
+        const layout = createDocumentColumnLayout({
+          columns: available,
+          selectedColumnIds: selected,
+        });
+        const ids = available.map(({ id }) => id);
+        table.setOptions((options) => ({
+          ...options,
+          columns: ['select', 'name', ...ids, 'actions'].map((id) => ({ id })),
+          state: { ...options.state, ...layout.tableState },
+        }));
+        const expected = ['select', 'name', ...visible, 'actions'];
+        expect(layout.visibleCount).toBe(visible.length);
+        expect(layout.orderedIds).to.eql([
+          ...visible,
+          ...ids.filter((id) => !visible.includes(id)),
+        ]);
+        expect(table.getHeaderGroups()[0].headers.map(({ id }) => id)).to.eql(expected);
+        expect(
+          table
+            .getRowModel()
+            .rows[0].getVisibleCells()
+            .map(({ column }) => column.id),
+        ).to.eql(expected);
+      }
+
+      checkLayout(columns, selectedColumnIds, ['createdAt', 'tags']);
+      checkLayout(withProperties, selectedColumnIds, ['createdAt', 'customProperty:a', 'tags']);
+      checkLayout(columns, selectedColumnIds, ['createdAt', 'tags']);
+      checkLayout(withProperties, [], []);
+      checkLayout([], selectedColumnIds, []);
     });
 
-    test('orders picker IDs with selected columns first and the rest in registry order', () => {
-      expect(
-        getDocumentColumnIdsForPicker({
-          availableColumnIds: columns.map(({ id }) => id),
-          selectedColumnIds: ['createdAt', 'tags'],
-        }),
-      ).to.eql([
+    test('preserves unavailable selections when hiding and appending columns', () => {
+      const selectedColumnIds = ['tags', 'customProperty:a', 'createdAt'];
+      const layout = createDocumentColumnLayout({ columns, selectedColumnIds });
+      const withoutTags = layout.toggle('tags', false);
+      expect(withoutTags).to.eql(['customProperty:a', 'createdAt']);
+      const next = createDocumentColumnLayout({ columns, selectedColumnIds: withoutTags });
+      expect(next.toggle('documentDate', true)).to.eql([
+        'customProperty:a',
         'createdAt',
-        'tags',
         'documentDate',
-        'customProperty:property-b',
-        'customProperty:property-a',
       ]);
     });
 
-    test('omits unavailable picker IDs without changing saved selections', () => {
-      const selectedColumnIds = ['createdAt', 'removed-column', 'tags'];
-
-      expect(
-        getDocumentColumnIdsForPicker({
-          availableColumnIds: ['tags', 'createdAt'],
-          selectedColumnIds,
-        }),
-      ).to.eql(['createdAt', 'tags']);
-      expect(selectedColumnIds).to.eql(['createdAt', 'removed-column', 'tags']);
-    });
-
-    test('handles empty selections and unavailable columns in the picker', () => {
-      const availableColumnIds = columns.map(({ id }) => id);
-
-      expect(getDocumentColumnIdsForPicker({ availableColumnIds, selectedColumnIds: [] })).to.eql(
-        availableColumnIds,
-      );
-      expect(
-        getDocumentColumnIdsForPicker({
-          availableColumnIds: [],
-          selectedColumnIds: ['tags'],
-        }),
-      ).to.eql([]);
-    });
-
-    test('adds and removes columns without disturbing the remaining order', () => {
-      expect(
-        toggleDocumentColumn({
-          selectedColumnIds: ['tags'],
-          columnId: 'documentDate',
-          isSelected: true,
-        }),
-      ).to.eql(['tags', 'documentDate']);
-      expect(
-        toggleDocumentColumn({
-          selectedColumnIds: ['tags', 'documentDate'],
-          columnId: 'tags',
-          isSelected: false,
-        }),
-      ).to.eql(['documentDate']);
-    });
-
-    test('moves columns earlier and later without crossing the list bounds', () => {
-      expect(
-        moveDocumentColumn({
-          selectedColumnIds: ['tags', 'documentDate', 'createdAt'],
-          columnId: 'documentDate',
-          direction: 'earlier',
-        }),
-      ).to.eql(['documentDate', 'tags', 'createdAt']);
-      expect(
-        moveDocumentColumn({
-          selectedColumnIds: ['tags', 'documentDate', 'createdAt'],
-          columnId: 'documentDate',
-          direction: 'later',
-        }),
-      ).to.eql(['tags', 'createdAt', 'documentDate']);
-      expect(
-        moveDocumentColumn({
-          selectedColumnIds: ['tags', 'documentDate'],
-          columnId: 'tags',
-          direction: 'earlier',
-        }),
-      ).to.eql(['tags', 'documentDate']);
-    });
-
-    test('preserves unavailable custom columns when toggling built-in columns', () => {
-      const selectedColumnIds = ['tags', 'customProperty:property-a', 'createdAt'];
-      const withoutTags = toggleDocumentColumn({
-        selectedColumnIds,
-        columnId: 'tags',
-        isSelected: false,
-      });
-
-      expect(withoutTags).to.eql(['customProperty:property-a', 'createdAt']);
-      expect(
-        toggleDocumentColumn({
-          selectedColumnIds: withoutTags,
-          columnId: 'documentDate',
-          isSelected: true,
-        }),
-      ).to.eql(['customProperty:property-a', 'createdAt', 'documentDate']);
-    });
-
-    test('reorders available columns without dropping unavailable saved custom columns', () => {
-      const selectedColumnIds = ['tags', 'customProperty:property-a', 'createdAt'];
-      const availableColumnIds = ['tags', 'documentDate', 'createdAt'];
-
-      expect(
-        moveDocumentColumn({
-          selectedColumnIds,
-          availableColumnIds,
-          columnId: 'createdAt',
-          direction: 'earlier',
-        }),
-      ).to.eql(['createdAt', 'customProperty:property-a', 'tags']);
-      expect(
-        moveDocumentColumn({
-          selectedColumnIds,
-          availableColumnIds,
-          columnId: 'tags',
-          direction: 'later',
-        }),
-      ).to.eql(['createdAt', 'customProperty:property-a', 'tags']);
-      expect(
-        moveDocumentColumn({
-          selectedColumnIds,
-          availableColumnIds,
-          columnId: 'createdAt',
-          direction: 'later',
-        }),
-      ).to.equal(selectedColumnIds);
-      expect(selectedColumnIds).to.eql(['tags', 'customProperty:property-a', 'createdAt']);
+    test('moves only visible neighbors, leaving unavailable IDs in place', () => {
+      const selectedColumnIds = ['tags', 'customProperty:a', 'createdAt'];
+      const layout = createDocumentColumnLayout({ columns, selectedColumnIds });
+      const swapped = ['createdAt', 'customProperty:a', 'tags'];
+      expect(layout.move('createdAt', 'earlier')).to.eql(swapped);
+      expect(layout.move('tags', 'later')).to.eql(swapped);
+      expect(layout.move('tags', 'earlier')).toBeUndefined();
+      expect(layout.move('createdAt', 'later')).toBeUndefined();
+      expect(selectedColumnIds).to.eql(['tags', 'customProperty:a', 'createdAt']);
     });
 
     test('names custom property column IDs without colliding with built-in columns', () => {
@@ -188,33 +119,18 @@ describe('document columns models', () => {
       formatDate: (date: Date) => date.toISOString().slice(0, 10),
       booleanLabels: { true: 'Yes', false: 'No' },
     };
-    const formatValue = (
-      type: Parameters<typeof formatDocumentCustomPropertyValue>[0]['definition']['type'],
-      value: unknown,
-    ) =>
-      formatDocumentCustomPropertyValue({
-        definition: { id: 'property-1', type },
-        customProperties: [{ propertyDefinitionId: 'property-1', value }],
-        ...formatOptions,
-      });
+    const formatValue = (type: CustomPropertyType, value: unknown) =>
+      formatDocumentCustomPropertyValue({ type, value, ...formatOptions });
 
     test('matches values by stable ID when cached definitions have an old key', () => {
-      const definition = { id: 'property-1', type: 'text' as const, key: 'old-reference' };
       const customProperties = [
         { propertyDefinitionId: 'property-2', key: 'old-reference', value: 'Wrong property' },
         { propertyDefinitionId: 'property-1', key: 'new-reference', value: 'INV-001' },
       ];
 
-      expect(
-        formatDocumentCustomPropertyValue({ definition, customProperties, ...formatOptions }),
-      ).to.eql('INV-001');
-      expect(
-        formatDocumentCustomPropertyValue({
-          definition,
-          customProperties: customProperties.slice(0, 1),
-          ...formatOptions,
-        }),
-      ).to.eql(null);
+      const values = indexCustomPropertyValues(customProperties);
+      expect(values.get('property-1')).toBe('INV-001');
+      expect(indexCustomPropertyValues(customProperties.slice(0, 1)).has('property-1')).toBe(false);
     });
 
     test('formats scalar values', () => {
@@ -253,12 +169,7 @@ describe('document columns models', () => {
       expect(formatValue('date', 'not-a-date')).to.eql(null);
       expect(formatValue('multi_select', [])).to.eql(null);
       expect(formatValue('number', null)).to.eql(null);
-      expect(
-        formatDocumentCustomPropertyValue({
-          definition: { id: 'property-1', type: 'text' },
-          ...formatOptions,
-        }),
-      ).to.eql(null);
+      expect(formatValue('text', undefined)).toBeNull();
     });
   });
 });

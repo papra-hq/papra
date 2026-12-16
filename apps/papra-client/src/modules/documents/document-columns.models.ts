@@ -1,7 +1,4 @@
-import type {
-  CustomPropertyDefinition,
-  DocumentCustomProperty,
-} from '@/modules/custom-properties/custom-properties.types';
+import type { CustomPropertyType } from '@/modules/custom-properties/custom-properties.types';
 import {
   rawPropertyValueAsOption,
   rawPropertyValueAsOptionArray,
@@ -26,84 +23,58 @@ export function deserializeDocumentColumnIds(value: string): string[] {
   return [...new Set(parsedValue)];
 }
 
-export function toggleDocumentColumn({
-  selectedColumnIds,
-  columnId,
-  isSelected,
-}: {
-  selectedColumnIds: string[];
-  columnId: string;
-  isSelected: boolean;
-}) {
-  if (isSelected) {
-    return selectedColumnIds.includes(columnId)
-      ? selectedColumnIds
-      : [...selectedColumnIds, columnId];
-  }
-
-  return selectedColumnIds.filter((id) => id !== columnId);
-}
-
-export function moveDocumentColumn({
-  selectedColumnIds,
-  availableColumnIds = selectedColumnIds,
-  columnId,
-  direction,
-}: {
-  selectedColumnIds: string[];
-  availableColumnIds?: string[];
-  columnId: string;
-  direction: 'earlier' | 'later';
-}) {
-  const movableColumnIds = selectedColumnIds.filter((id) => availableColumnIds.includes(id));
-  const currentIndex = movableColumnIds.indexOf(columnId);
-  const targetIndex = currentIndex + (direction === 'earlier' ? -1 : 1);
-
-  if (currentIndex === -1 || targetIndex < 0 || targetIndex >= movableColumnIds.length) {
-    return selectedColumnIds;
-  }
-
-  const sourceIndex = selectedColumnIds.indexOf(columnId);
-  const destinationIndex = selectedColumnIds.indexOf(movableColumnIds[targetIndex]!);
-  const reorderedIds = [...selectedColumnIds];
-  [reorderedIds[sourceIndex], reorderedIds[destinationIndex]] = [
-    reorderedIds[destinationIndex]!,
-    reorderedIds[sourceIndex]!,
-  ];
-
-  return reorderedIds;
-}
-
-export function getSelectedDocumentColumns<T extends { id: string }>({
+export function createDocumentColumnLayout({
   columns,
   selectedColumnIds,
 }: {
-  columns: T[];
+  columns: { id: string; label: string }[];
   selectedColumnIds: string[];
 }) {
-  const columnsById = new Map(columns.map((column) => [column.id, column]));
+  const labels = new Map(columns.map(({ id, label }) => [id, label]));
+  const selected = new Set(selectedColumnIds);
+  const visibleIds = selectedColumnIds.filter((id) => labels.has(id));
+  const hiddenIds = [...labels.keys()].filter((id) => !selected.has(id));
+  const orderedIds = [...visibleIds, ...hiddenIds];
 
-  return selectedColumnIds.flatMap((columnId) => {
-    const column = columnsById.get(columnId);
-    return column ? [column] : [];
-  });
+  function toggle(columnId: string, checked: boolean) {
+    if (checked === selected.has(columnId)) {
+      return selectedColumnIds;
+    }
+
+    return checked
+      ? [...selectedColumnIds, columnId]
+      : selectedColumnIds.filter((id) => id !== columnId);
+  }
+
+  function move(columnId: string, direction: 'earlier' | 'later') {
+    const index = visibleIds.indexOf(columnId);
+    const neighbor = visibleIds[index + (direction === 'earlier' ? -1 : 1)];
+
+    if (index === -1 || neighbor === undefined) {
+      return;
+    }
+
+    // Swap in the saved list so temporarily unavailable properties keep their positions.
+    const next = [...selectedColumnIds];
+    next[selectedColumnIds.indexOf(columnId)] = neighbor;
+    next[selectedColumnIds.indexOf(neighbor)] = columnId;
+    return next;
+  }
+
+  return {
+    labels,
+    orderedIds,
+    visibleCount: visibleIds.length,
+    tableState: {
+      columnOrder: ['select', 'name', ...orderedIds, 'actions'],
+      columnVisibility: Object.fromEntries(orderedIds.map((id) => [id, selected.has(id)])),
+    },
+    toggle,
+    move,
+  };
 }
 
-export function getDocumentColumnIdsForPicker({
-  availableColumnIds,
-  selectedColumnIds,
-}: {
-  availableColumnIds: string[];
-  selectedColumnIds: string[];
-}) {
-  const availableIds = new Set(availableColumnIds);
-  const selectedIds = new Set(selectedColumnIds);
-
-  return [
-    ...selectedColumnIds.filter((id) => availableIds.has(id)),
-    ...availableColumnIds.filter((id) => !selectedIds.has(id)),
-  ];
-}
+export type DocumentColumnLayout = ReturnType<typeof createDocumentColumnLayout>;
 
 export function getCustomPropertyDocumentColumnId({
   propertyDefinitionId,
@@ -114,28 +85,24 @@ export function getCustomPropertyDocumentColumnId({
 }
 
 export function formatDocumentCustomPropertyValue({
-  definition,
-  customProperties,
+  type,
+  value,
   formatDate,
   booleanLabels,
 }: {
-  definition: Pick<CustomPropertyDefinition, 'id' | 'type'>;
-  customProperties?: Pick<DocumentCustomProperty, 'propertyDefinitionId' | 'value'>[];
+  type: CustomPropertyType;
+  value: unknown;
   formatDate: (date: Date, options?: Intl.DateTimeFormatOptions) => string;
   booleanLabels: {
     true: string;
     false: string;
   };
 }): string | null {
-  const value = customProperties?.find(
-    ({ propertyDefinitionId }) => propertyDefinitionId === definition.id,
-  )?.value;
-
   if (value === null || value === undefined) {
     return null;
   }
 
-  switch (definition.type) {
+  switch (type) {
     case 'text':
       return typeof value === 'string' && value.length > 0 ? value : null;
     case 'number':

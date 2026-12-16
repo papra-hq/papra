@@ -35,7 +35,7 @@ import {
   DOCUMENT_SEARCH_SORT_FIELDS,
   DOCUMENT_SEARCH_SORT_ORDERS,
 } from '../documents.constants';
-import { getSelectedDocumentColumns } from '../document-columns.models';
+import { createDocumentColumnLayout } from '../document-columns.models';
 import { createDocumentColumnPreferences } from '../document-columns.preferences';
 import { fetchOrganizationDocuments } from '../documents.services';
 
@@ -139,11 +139,11 @@ export const DocumentsPage: Component = () => {
       propertyDefinitions: getCustomPropertyDefinitions(),
     }),
   ]);
-  const getVisibleDocumentColumns = createMemo(() =>
-    getSelectedDocumentColumns({
+  const getColumnLayout = createMemo(() =>
+    createDocumentColumnLayout({
       columns: getDocumentColumnOptions(),
       selectedColumnIds: getSelectedDocumentColumnIds(),
-    }).map(({ column }) => column),
+    }),
   );
 
   const setRowSelection: Setter<RowSelectionState> = (valueOrUpdater) => {
@@ -355,8 +355,7 @@ export const DocumentsPage: Component = () => {
               </div>
 
               <DocumentColumnsPicker
-                columns={getDocumentColumnOptions()}
-                selectedColumnIds={getSelectedDocumentColumnIds()}
+                layout={getColumnLayout()}
                 onSelectedColumnIdsChange={setSelectedDocumentColumnIds}
                 isLoading={customPropertyDefinitionsQuery.isPending}
                 hasError={customPropertyDefinitionsQuery.isError}
@@ -498,7 +497,11 @@ export const DocumentsPage: Component = () => {
               setRowSelection={setRowSelection}
               getSorting={getSorting}
               setSorting={setSorting}
-              extraColumns={[...getVisibleDocumentColumns(), standardActionsColumn]}
+              extraColumns={[
+                ...getDocumentColumnOptions().map(({ column }) => column),
+                standardActionsColumn,
+              ]}
+              columnState={getColumnLayout().tableState}
             />
 
             <DocumentsBatchTagDialog

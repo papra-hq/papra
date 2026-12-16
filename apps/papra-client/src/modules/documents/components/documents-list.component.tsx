@@ -1,6 +1,9 @@
-import type { ColumnDef, RowSelectionState, SortingState } from '@tanstack/solid-table';
+import type { ColumnDef, RowSelectionState, SortingState, TableState } from '@tanstack/solid-table';
 import type { Accessor, Component, Setter } from 'solid-js';
-import type { CustomPropertyDefinition } from '@/modules/custom-properties/custom-properties.types';
+import type {
+  CustomPropertyDefinition,
+  CustomPropertyType,
+} from '@/modules/custom-properties/custom-properties.types';
 import type { Document } from '../documents.types';
 import type { Pagination } from '@/modules/shared/pagination/pagination.types';
 import type { Tag } from '@/modules/tags/tags.types';
@@ -13,6 +16,7 @@ import {
   getPaginationRowModel,
 } from '@tanstack/solid-table';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import { indexCustomPropertyValues } from '@/modules/custom-properties/custom-properties.models';
 import { RelativeTime } from '@/modules/i18n/components/RelativeTime';
 import { useI18n } from '@/modules/i18n/i18n.provider';
 import { cn } from '@/modules/shared/style/cn';
@@ -181,14 +185,14 @@ export type DocumentColumnOption = {
 };
 
 const DocumentCustomPropertyValue: Component<{
-  definition: CustomPropertyDefinition;
-  document: Document;
+  type: CustomPropertyType;
+  value: unknown;
 }> = (props) => {
   const { formatDate, t } = useI18n();
   const displayValue = createMemo(() =>
     formatDocumentCustomPropertyValue({
-      definition: props.definition,
-      customProperties: props.document.customProperties,
+      type: props.type,
+      value: props.value,
       formatDate,
       booleanLabels: {
         true: t('documents.list.columns.boolean.true'),
@@ -224,6 +228,9 @@ export function createDocumentCustomPropertyColumnOptions({
 }: {
   propertyDefinitions: CustomPropertyDefinition[];
 }): DocumentColumnOption[] {
+  // Share one lazy index across visible property cells for each result row.
+  const valuesByRow = new WeakMap<Document, Map<string, unknown>>();
+
   return propertyDefinitions
     .toSorted((a, b) => a.displayOrder - b.displayOrder)
     .map((definition) => {
@@ -236,6 +243,14 @@ export function createDocumentCustomPropertyColumnOptions({
         label: definition.name,
         column: {
           id,
+          accessorFn: (document) => {
+            let values = valuesByRow.get(document);
+            if (!values) {
+              values = indexCustomPropertyValues(document.customProperties);
+              valuesByRow.set(document, values);
+            }
+            return values.get(definition.id);
+          },
           header: () => (
             <span class="block max-w-48 truncate" title={definition.name}>
               {definition.name}
@@ -243,7 +258,7 @@ export function createDocumentCustomPropertyColumnOptions({
           ),
           enableSorting: false,
           cell: (data) => (
-            <DocumentCustomPropertyValue definition={definition} document={data.row.original} />
+            <DocumentCustomPropertyValue type={definition.type} value={data.getValue()} />
           ),
         },
       };
@@ -256,6 +271,7 @@ export const DocumentsPaginatedList: Component<{
   getPagination?: Accessor<Pagination>;
   setPagination?: Setter<Pagination>;
   extraColumns?: ColumnDef<Document>[];
+  columnState?: Pick<TableState, 'columnOrder' | 'columnVisibility'>;
   showPagination?: boolean;
   enableBatchSelection?: boolean;
   getRowSelection?: Accessor<RowSelectionState>;
@@ -324,6 +340,12 @@ export const DocumentsPaginatedList: Component<{
     enableRowSelection: props.enableBatchSelection ?? false,
     enableSorting: Boolean(props.setSorting),
     state: {
+      get columnOrder() {
+        return props.columnState?.columnOrder;
+      },
+      get columnVisibility() {
+        return props.columnState?.columnVisibility;
+      },
       get pagination() {
         return props.getPagination?.();
       },

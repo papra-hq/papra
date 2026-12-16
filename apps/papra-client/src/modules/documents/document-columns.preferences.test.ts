@@ -1,5 +1,5 @@
-import { createSignal } from 'solid-js';
-import { describe, expect, test } from 'vitest';
+import { createRoot, createSignal } from 'solid-js';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import {
   DEFAULT_DOCUMENT_COLUMN_IDS,
   getDocumentColumnsStorageKey,
@@ -24,12 +24,15 @@ function setupPreferences({
   organizationId = 'organization-a',
   storage = createTestStorage(),
 } = {}) {
-  const [getOrganizationId, setOrganizationId] = createSignal(organizationId);
-  const [getColumnIds, setColumnIds] = createDocumentColumnPreferences({
-    getOrganizationId,
-    storage,
+  return createRoot((dispose) => {
+    onTestFinished(dispose);
+    const [getOrganizationId, setOrganizationId] = createSignal(organizationId);
+    const [getColumnIds, setColumnIds] = createDocumentColumnPreferences({
+      getOrganizationId,
+      storage,
+    });
+    return { getColumnIds, setColumnIds, setOrganizationId };
   });
-  return { getColumnIds, setColumnIds, setOrganizationId };
 }
 
 describe('document column preferences', () => {
@@ -92,6 +95,19 @@ describe('document column preferences', () => {
     expect(getColumnIds()).to.eql(['createdAt']);
     setOrganizationId('organization-a');
     expect(getColumnIds()).to.eql(['documentDate', 'tags']);
+  });
+
+  test('restores changes saved in another tab while an organization was inactive', () => {
+    const storage = createTestStorage();
+    const tab = setupPreferences({ storage });
+    tab.setColumnIds(['tags']);
+    tab.setOrganizationId('organization-b');
+    tab.setColumnIds(['createdAt']);
+
+    setupPreferences({ storage }).setColumnIds([]);
+    tab.setOrganizationId('organization-a');
+
+    expect(tab.getColumnIds()).to.eql([]);
   });
 
   test.each(['not-json', '{}', '["tags",42]'])(

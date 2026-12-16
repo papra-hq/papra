@@ -36,6 +36,7 @@ import { createToast } from '@/modules/ui/components/sonner';
 import { Switch, SwitchControl, SwitchThumb } from '@/modules/ui/components/switch';
 import { TextField, TextFieldRoot } from '@/modules/ui/components/textfield';
 import {
+  indexCustomPropertyValues,
   rawPropertyValueAsOption,
   rawPropertyValueAsOptionArray,
   rawPropertyValueAsRelatedDocumentArray,
@@ -846,12 +847,7 @@ export const DocumentCustomPropertiesPanel: Component<{
   const definitions = createMemo(() =>
     props.propertyDefinitions.toSorted((a, b) => a.displayOrder - b.displayOrder),
   );
-  const getPropertyValueByDefinitionId = createMemo(() =>
-    Object.fromEntries(
-      props.document.customProperties?.map((p) => [p.propertyDefinitionId, p.value]) ?? [],
-    ),
-  );
-  const getPropertyValue = (id: string) => getPropertyValueByDefinitionId()[id] ?? null;
+  const values = createMemo(() => indexCustomPropertyValues(props.document.customProperties));
 
   return (
     <Show when={definitions().length > 0}>
@@ -874,7 +870,7 @@ export const DocumentCustomPropertiesPanel: Component<{
               <div class="py-1 pl-2 text-sm">
                 <PropertyValueEditor
                   definition={definition}
-                  rawValue={getPropertyValue(definition.id)}
+                  rawValue={values().get(definition.id) ?? null}
                   documentId={props.document.id}
                   organizationId={props.organizationId}
                 />
