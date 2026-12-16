@@ -45,11 +45,18 @@ function open(documentId: string) {
 }
 
 test('leaving before autosave saves only the edited document and reopening shows the saved note', async () => {
+  const refresh = Promise.withResolvers<{ document: { notes: string } }>();
+  const pending = queryClient.prefetchQuery({
+    queryKey: ['organizations', 'org', 'documents', 'b'],
+    queryFn: async () => refresh.promise,
+  });
   const b = open('b');
   b.handleInput('new note');
   b.dispose();
   const a = open('a');
   await vi.advanceTimersByTimeAsync(500);
+  refresh.resolve({ document: { notes: 'original b' } });
+  await pending;
 
   expect(updateDocument).toHaveBeenCalledExactlyOnceWith({
     organizationId: 'org',
@@ -66,6 +73,22 @@ test('returning before autosave keeps the draft, including an intentional empty 
   b.dispose();
   const reopened = open('b');
   expect(reopened.notes()).toBe('');
+  expect(reopened.getStatus()).toBe('pending');
+  await vi.advanceTimersByTimeAsync(500);
+  expect(reopened.getStatus()).toBe('saved');
+  expect(reopened.notes()).toBe('');
+  expect(updateDocument).toHaveBeenCalledExactlyOnceWith({
+    organizationId: 'org',
+    documentId: 'b',
+    notes: '',
+  });
+});
+
+test('editing again after returning skips the old pending save', async () => {
+  const b = open('b');
+  b.handleInput('first');
+  b.dispose();
+  const reopened = open('b');
   reopened.handleInput('replacement');
   await vi.advanceTimersByTimeAsync(500);
 

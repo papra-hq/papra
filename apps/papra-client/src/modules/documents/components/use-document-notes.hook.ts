@@ -1,11 +1,11 @@
 import type { Document } from '../documents.types';
 import { skipToken, useMutation, useQuery } from '@tanstack/solid-query';
-import { createSignal, onCleanup } from 'solid-js';
+import { createEffect, createSignal, onCleanup } from 'solid-js';
 import { queryClient } from '@/modules/shared/query/query-client';
 import { debounce } from '@/modules/shared/utils/timing';
 import { updateDocument } from '../documents.services';
 
-type Draft = { notes: string };
+type Draft = { notes: string; failed?: boolean };
 
 export function useDocumentNotes(
   props: { documentId: string; organizationId: string; notes?: string },
@@ -24,32 +24,38 @@ export function useDocumentNotes(
   const [getStatus, setStatus] = createSignal<'idle' | 'pending' | 'saved'>('idle');
   const [getIsSavedVisible, setIsSavedVisible] = createSignal(false);
 
-  let fadeTimeout: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearTimeout(fadeTimeout));
+  createEffect((previous: Draft | null | undefined) => {
+    const current = draft.data;
+    if (current) {
+      setStatus(current.failed ? 'idle' : 'pending');
+    } else if (previous) {
+      setStatus('saved');
+      setIsSavedVisible(true);
+      const timeout = setTimeout(() => setIsSavedVisible(false), 2000);
+      onCleanup(() => clearTimeout(timeout));
+    }
+    return current;
+  });
 
   const mutation = useMutation(
     () => ({
       scope: { id: `notes:${documentId}` },
       mutationFn: async ({ notes }: Draft) => updateDocument({ organizationId, documentId, notes }),
-      onSuccess: (_, saved) => {
-        if (!isCurrent(saved)) {
-          return;
-        }
-
+      onSuccess: async (_, saved) => {
+        // An older response can otherwise replace the saved note after navigation.
+        await queryClient.cancelQueries({ queryKey, exact: true });
         queryClient.setQueryData<{ document: Document }>(
           queryKey,
           (data) => data && { document: { ...data.document, notes: saved.notes } },
         );
-        queryClient.setQueryData(draftKey, null);
-        setStatus('saved');
-        setIsSavedVisible(true);
-        clearTimeout(fadeTimeout);
-        fadeTimeout = setTimeout(() => setIsSavedVisible(false), 2000);
-        void queryClient.invalidateQueries({ queryKey, exact: true });
+        if (isCurrent(saved)) {
+          queryClient.setQueryData(draftKey, null);
+          void queryClient.invalidateQueries({ queryKey, exact: true });
+        }
       },
       onError: (_, failed) => {
         if (isCurrent(failed)) {
-          setStatus('idle');
+          queryClient.setQueryData(draftKey, { ...failed, failed: true });
           onSaveError();
         }
       },
@@ -66,7 +72,6 @@ export function useDocumentNotes(
   function handleInput(notes: string) {
     const value = { notes };
     queryClient.setQueryData(draftKey, value);
-    setStatus('pending');
     save(value);
   }
 
