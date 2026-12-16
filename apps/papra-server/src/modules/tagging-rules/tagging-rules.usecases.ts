@@ -46,6 +46,7 @@ export async function createTaggingRule({
   taggingRulesRepository: TaggingRulesRepository;
 }) {
   const { taggingRule } = await taggingRulesRepository.createTaggingRule({
+    tagIds,
     taggingRule: {
       name,
       description,

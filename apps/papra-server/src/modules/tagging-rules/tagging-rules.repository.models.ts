@@ -28,7 +28,11 @@ export function aggregateTaggingRules({
           rawTaggingRule.tagging_rule_conditions;
       }
 
-      if (rawTaggingRule.tagging_rule_actions) {
+      // Omit actions without an in-organization tag, including their raw tag IDs.
+      if (
+        rawTaggingRule.tagging_rule_actions &&
+        rawTaggingRule.tags?.organizationId === rawTaggingRule.tagging_rules.organizationId
+      ) {
         const action = {
           ...rawTaggingRule.tagging_rule_actions,
           tag: rawTaggingRule.tags,
@@ -42,7 +46,7 @@ export function aggregateTaggingRules({
       string,
       TaggingRule & {
         conditions: Record<string, TaggingRuleCondition>;
-        actions: Record<string, TaggingRuleAction & { tag: Tag | null }>;
+        actions: Record<string, TaggingRuleAction & { tag: Tag }>;
       }
     >,
   );
