@@ -50,7 +50,7 @@ export const TagPickerFilter: Component<{
 
 const TagPicker: Component<{
   selectedTags?: Tag[];
-  onChange?: (tags: Tag[]) => void;
+  onToggle: (tag: Tag, selected: boolean) => void;
   organizationId: string;
   isOpen?: boolean;
 }> = (props) => {
@@ -83,33 +83,11 @@ const TagPicker: Component<{
     }
   });
 
-  const setTagSelection = ({
-    tagId,
-    setSelection,
-  }: {
-    tagId: string;
-    setSelection: (previous: boolean) => boolean;
-  }) => {
-    const updatedTagItems = getTagsListItems().map((tagItem) => ({
-      ...tagItem,
-      isSelected: tagItem.tag.id === tagId ? setSelection(tagItem.isSelected) : tagItem.isSelected,
-    }));
-
-    return updatedTagItems.filter((tag) => tag.isSelected).map(({ tag }) => tag);
-  };
-
-  const handleToggle = (tagId: string, selected: boolean | ((old: boolean) => boolean)) => {
-    const updatedTags = setTagSelection({
-      tagId,
-      setSelection: typeof selected === 'function' ? selected : () => selected,
-    });
-
-    props.onChange?.(updatedTags);
-  };
-
-  const handleTagCreated = (args: { tag: Tag }) => {
-    const updatedTags = setTagSelection({ tagId: args.tag.id, setSelection: () => true });
-    props.onChange?.(updatedTags);
+  const handleToggle = (tagId: string, selected?: boolean) => {
+    const item = getTagsListItems().find(({ tag }) => tag.id === tagId);
+    if (item) {
+      props.onToggle(item.tag, selected ?? !item.isSelected);
+    }
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -137,7 +115,7 @@ const TagPicker: Component<{
 
     if (isEnterOrSpace && currentHighlight.tagId) {
       e.preventDefault();
-      handleToggle(currentHighlight.tagId, (selected) => !selected);
+      handleToggle(currentHighlight.tagId);
       return;
     }
 
@@ -169,7 +147,7 @@ const TagPicker: Component<{
         open={getIsTagCreationModalOpen()}
         onOpenChange={setIsTagCreationModalOpen}
         initialName={getTrimmedFilterQuery()}
-        onTagCreated={handleTagCreated}
+        onTagCreated={({ tag }) => props.onToggle(tag, true)}
         organizationId={props.organizationId}
       />
     </div>
@@ -178,7 +156,7 @@ const TagPicker: Component<{
 
 export const TagList: Component<{
   tags: Tag[];
-  onChange?: (tags: Tag[]) => void;
+  onToggle: (tag: Tag, selected: boolean) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   asLink?: boolean;
@@ -227,7 +205,7 @@ export const TagList: Component<{
           >
             <TagPicker
               selectedTags={props.tags}
-              onChange={props.onChange}
+              onToggle={props.onToggle}
               organizationId={props.organizationId}
               isOpen={props.open}
             />
@@ -245,13 +223,13 @@ export const DocumentTagsList: Component<
     organizationId: string;
   } & Pick<ComponentProps<typeof TagList>, 'tagClass' | 'asLink' | 'triggerClass'>
 > = (props) => {
-  const { getTags, updateTags, isOpen, onOpenChange } = useDocumentTags(props);
+  const { getTags, updateTag, isOpen, onOpenChange } = useDocumentTags(props);
   const { getErrorMessage } = useI18nApiErrors();
   const [rest] = splitProps(props, ['tagClass', 'asLink', 'triggerClass']);
 
-  const onTagsChange = async (tags: Tag[]) => {
+  const onToggle = async (tag: Tag, selected: boolean) => {
     try {
-      await updateTags(tags);
+      await updateTag(tag, selected);
     } catch (error) {
       createToast({ message: getErrorMessage({ error }), type: 'error' });
     }
@@ -263,7 +241,7 @@ export const DocumentTagsList: Component<
       open={isOpen()}
       onOpenChange={onOpenChange}
       organizationId={props.organizationId}
-      onChange={onTagsChange}
+      onToggle={onToggle}
       {...rest}
     />
   );
