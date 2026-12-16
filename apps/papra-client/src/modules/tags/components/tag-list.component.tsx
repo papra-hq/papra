@@ -4,17 +4,15 @@ import type { Tag } from '../tags.types';
 import { useQuery } from '@tanstack/solid-query';
 import { createEffect, createSignal, For, splitProps, Suspense } from 'solid-js';
 import { useI18n } from '@/modules/i18n/i18n.provider';
-import { useI18nApiErrors } from '@/modules/shared/http/composables/i18n-api-errors';
+import { queryClient } from '@/modules/shared/query/query-client';
 import { cn } from '@/modules/shared/style/cn';
 import { Button } from '@/modules/ui/components/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/modules/ui/components/popover';
-import { createToast } from '@/modules/ui/components/sonner';
 import { TextField, TextFieldRoot } from '@/modules/ui/components/textfield';
 import { CreateTagModal } from '../pages/tags.page';
-import { fetchTags } from '../tags.services';
+import { addTagToDocument, fetchTags, removeTagFromDocument } from '../tags.services';
 import { TagPickerList } from './tag-picker-list.component';
 import { Tag as TagComponent, TagLink } from './tag.component';
-import { useDocumentTags } from './use-document-tags.hook';
 import { useTagPicker } from './use-tag-picker.hook';
 
 export const TagPickerFilter: Component<{
@@ -50,7 +48,7 @@ export const TagPickerFilter: Component<{
 
 const TagPicker: Component<{
   selectedTags?: Tag[];
-  onToggle: (tag: Tag, selected: boolean) => void;
+  onChange?: (tags: Tag[]) => void;
   organizationId: string;
   isOpen?: boolean;
 }> = (props) => {
@@ -83,11 +81,33 @@ const TagPicker: Component<{
     }
   });
 
-  const handleToggle = (tagId: string, selected?: boolean) => {
-    const item = getTagsListItems().find(({ tag }) => tag.id === tagId);
-    if (item) {
-      props.onToggle(item.tag, selected ?? !item.isSelected);
-    }
+  const setTagSelection = ({
+    tagId,
+    setSelection,
+  }: {
+    tagId: string;
+    setSelection: (previous: boolean) => boolean;
+  }) => {
+    const updatedTagItems = getTagsListItems().map((tagItem) => ({
+      ...tagItem,
+      isSelected: tagItem.tag.id === tagId ? setSelection(tagItem.isSelected) : tagItem.isSelected,
+    }));
+
+    return updatedTagItems.filter((tag) => tag.isSelected).map(({ tag }) => tag);
+  };
+
+  const handleToggle = (tagId: string, selected: boolean | ((old: boolean) => boolean)) => {
+    const updatedTags = setTagSelection({
+      tagId,
+      setSelection: typeof selected === 'function' ? selected : () => selected,
+    });
+
+    props.onChange?.(updatedTags);
+  };
+
+  const handleTagCreated = (args: { tag: Tag }) => {
+    const updatedTags = setTagSelection({ tagId: args.tag.id, setSelection: () => true });
+    props.onChange?.(updatedTags);
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -115,7 +135,7 @@ const TagPicker: Component<{
 
     if (isEnterOrSpace && currentHighlight.tagId) {
       e.preventDefault();
-      handleToggle(currentHighlight.tagId);
+      handleToggle(currentHighlight.tagId, (selected) => !selected);
       return;
     }
 
@@ -147,7 +167,7 @@ const TagPicker: Component<{
         open={getIsTagCreationModalOpen()}
         onOpenChange={setIsTagCreationModalOpen}
         initialName={getTrimmedFilterQuery()}
-        onTagCreated={({ tag }) => props.onToggle(tag, true)}
+        onTagCreated={handleTagCreated}
         organizationId={props.organizationId}
       />
     </div>
@@ -156,9 +176,7 @@ const TagPicker: Component<{
 
 export const TagList: Component<{
   tags: Tag[];
-  onToggle: (tag: Tag, selected: boolean) => void;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onChange?: (tags: Tag[]) => void;
   asLink?: boolean;
   tagClass?: string;
   triggerClass?: string;
@@ -167,12 +185,17 @@ export const TagList: Component<{
   const TagItem = (props.asLink ?? true) ? TagLink : TagComponent;
   // oxlint-disable-next-line no-unassigned-vars -- assigned via Solid ref binding in JSX
   let containerRef: HTMLDivElement | undefined;
+  const [isOpen, setIsOpen] = createSignal(false);
+
+  const handleTagsChange = (tags: Tag[]) => {
+    props.onChange?.(tags);
+  };
 
   return (
     <div ref={containerRef} class="flex flex-wrap items-center gap-1">
       <For each={props.tags}>{(tag) => <TagItem {...tag} class={props.tagClass} />}</For>
 
-      <Popover anchorRef={() => containerRef} open={props.open} onOpenChange={props.onOpenChange}>
+      <Popover anchorRef={() => containerRef} open={isOpen()} onOpenChange={setIsOpen}>
         <PopoverTrigger
           as={(triggerProps: PopoverTriggerProps) => (
             <Button
@@ -205,9 +228,9 @@ export const TagList: Component<{
           >
             <TagPicker
               selectedTags={props.tags}
-              onToggle={props.onToggle}
+              onChange={handleTagsChange}
               organizationId={props.organizationId}
-              isOpen={props.open}
+              isOpen={isOpen()}
             />
           </Suspense>
         </PopoverContent>
@@ -223,25 +246,47 @@ export const DocumentTagsList: Component<
     organizationId: string;
   } & Pick<ComponentProps<typeof TagList>, 'tagClass' | 'asLink' | 'triggerClass'>
 > = (props) => {
-  const { getTags, updateTag, isOpen, onOpenChange } = useDocumentTags(props);
-  const { getErrorMessage } = useI18nApiErrors();
+  const [getDocumentsTags, setDocumentsTags] = createSignal<Tag[]>(props.tags);
   const [rest] = splitProps(props, ['tagClass', 'asLink', 'triggerClass']);
 
-  const onToggle = async (tag: Tag, selected: boolean) => {
-    try {
-      await updateTag(tag, selected);
-    } catch (error) {
-      createToast({ message: getErrorMessage({ error }), type: 'error' });
-    }
+  const onTagsChange = async (tags: Tag[]) => {
+    const currentTags = getDocumentsTags();
+    const addedTags = tags.filter((tag) => !currentTags.find((t) => t.id === tag.id));
+    const removedTags = currentTags.filter((tag) => !tags.find((t) => t.id === tag.id));
+
+    // Optimistic update
+    setDocumentsTags(tags);
+
+    await Promise.all(
+      addedTags.map(async (tag) =>
+        addTagToDocument({
+          documentId: props.documentId,
+          organizationId: props.organizationId,
+          tagId: tag.id,
+        }),
+      ),
+    );
+
+    await Promise.all(
+      removedTags.map(async (tag) =>
+        removeTagFromDocument({
+          documentId: props.documentId,
+          organizationId: props.organizationId,
+          tagId: tag.id,
+        }),
+      ),
+    );
+
+    await queryClient.invalidateQueries({
+      queryKey: ['organizations', props.organizationId, 'documents', props.documentId, 'tags'],
+    });
   };
 
   return (
     <TagList
-      tags={getTags()}
-      open={isOpen()}
-      onOpenChange={onOpenChange}
+      tags={getDocumentsTags()}
       organizationId={props.organizationId}
-      onToggle={onToggle}
+      onChange={onTagsChange}
       {...rest}
     />
   );

@@ -3,24 +3,14 @@ import type { Component, JSX } from 'solid-js';
 import type { Document, DocumentActivity } from '../documents.types';
 import { formatBytes } from '@corentinth/chisels';
 import { A, useNavigate, useParams, useSearchParams } from '@solidjs/router';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/solid-query';
-import {
-  createEffect,
-  createSignal,
-  For,
-  Match,
-  onCleanup,
-  Show,
-  Suspense,
-  Switch,
-} from 'solid-js';
+import { useInfiniteQuery, useQuery } from '@tanstack/solid-query';
+import { createEffect, createSignal, For, Match, Show, Suspense, Switch } from 'solid-js';
 import { useConfig } from '@/modules/config/config.provider';
 import { DocumentCustomPropertiesPanel } from '@/modules/custom-properties/components/document-custom-properties-panel.component';
 import { fetchCustomPropertyDefinitions } from '@/modules/custom-properties/custom-properties.services';
 import { useShareDocumentDialog } from '@/modules/document-share-links/components/share-document-dialog.component';
 import { RelativeTime } from '@/modules/i18n/components/RelativeTime';
 import { useI18n } from '@/modules/i18n/i18n.provider';
-import { debounce } from '@/modules/shared/utils/timing';
 import { DocumentTagsList } from '@/modules/tags/components/tag-list.component';
 import { TagLink } from '@/modules/tags/components/tag.component';
 import { Alert } from '@/modules/ui/components/alert';
@@ -46,6 +36,7 @@ import { DocumentDatePicker } from '../components/document-date-picker.component
 import { DocumentPreview } from '../components/document-preview.component';
 import { DocumentOpenWithDropdownItems } from '../components/open-with.component';
 import { useRenameDocumentDialog } from '../components/rename-document-button.component';
+import { useDocumentNotes } from '../components/use-document-notes.hook';
 import {
   getDaysBeforePermanentDeletion,
   getDocumentActivityIcon,
@@ -56,7 +47,7 @@ import {
   useDownloadDocument,
   useRestoreDocument,
 } from '../documents.composables';
-import { fetchDocument, fetchDocumentActivities, updateDocument } from '../documents.services';
+import { fetchDocument, fetchDocumentActivities } from '../documents.services';
 
 type KeyValueItem = {
   label: string | JSX.Element;
@@ -68,49 +59,9 @@ const DocumentNotes: Component<{ documentId: string; organizationId: string; not
   props,
 ) => {
   const { t } = useI18n();
-  const queryClient = useQueryClient();
-  const [notes, setNotes] = createSignal(props.notes ?? '');
-  const [getStatus, setStatus] = createSignal<'idle' | 'pending' | 'saved'>('idle');
-  const [getIsSavedVisible, setIsSavedVisible] = createSignal(false);
-
-  let fadeTimeout: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearTimeout(fadeTimeout));
-
-  const updateNotesMutation = useMutation(() => ({
-    mutationFn: async ({ notes }: { notes: string }) =>
-      updateDocument({
-        documentId: props.documentId,
-        organizationId: props.organizationId,
-        notes,
-      }),
-    onSuccess: () => {
-      setStatus('saved');
-      setIsSavedVisible(true);
-
-      clearTimeout(fadeTimeout);
-      fadeTimeout = setTimeout(() => setIsSavedVisible(false), 2000);
-
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', props.organizationId, 'documents', props.documentId],
-        exact: true, // To avoid refetching the document file content
-      });
-    },
-    onError: () => {
-      setStatus('idle');
-      createToast({ type: 'error', message: t('documents.notes.save-error') });
-    },
-  }));
-
-  const debouncedSave = debounce(
-    (value: string) => updateNotesMutation.mutate({ notes: value }),
-    500,
+  const { notes, handleInput, getStatus, getIsSavedVisible } = useDocumentNotes(props, () =>
+    createToast({ type: 'error', message: t('documents.notes.save-error') }),
   );
-
-  const handleInput = (value: string) => {
-    setNotes(value);
-    setStatus('pending');
-    debouncedSave(value);
-  };
 
   return (
     <div>
@@ -280,21 +231,8 @@ const DocumentOpenWithDropdown: Component<{ document: Document; organizationId: 
 };
 
 export const DocumentPage: Component = () => {
-  const params = useParams();
-
-  // Keep drafts and delayed saves bound to the document that started them.
-  return (
-    <Show when={params.documentId} keyed>
-      {(documentId) => {
-        const { organizationId } = params;
-        return <DocumentDetails documentId={documentId} organizationId={organizationId} />;
-      }}
-    </Show>
-  );
-};
-
-const DocumentDetails: Component<{ documentId: string; organizationId: string }> = (params) => {
   const { t, formatRelativeTime } = useI18n();
+  const params = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const { deleteDocument } = useDeleteDocument();
   const { downloadDocument } = useDownloadDocument();
@@ -566,11 +504,15 @@ const DocumentDetails: Component<{ documentId: string; organizationId: string }>
                           )}
                         </Show>
                       </div>
-                      <DocumentNotes
-                        documentId={getDocument().id}
-                        organizationId={params.organizationId}
-                        notes={getDocument().notes}
-                      />
+                      <Show when={getDocument().id} keyed>
+                        {(documentId) => (
+                          <DocumentNotes
+                            documentId={documentId}
+                            organizationId={getDocument().organizationId}
+                            notes={getDocument().notes}
+                          />
+                        )}
+                      </Show>
                     </TabsContent>
 
                     <TabsContent value="content">
