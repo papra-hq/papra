@@ -8,31 +8,32 @@ export function useDocumentTags(props: {
   documentId: string;
   organizationId: string;
 }) {
+  const { organizationId, documentId } = props;
   const [getTags, setTags] = createSignal(props.tags);
   const [isOpen, setIsOpen] = createSignal(false);
   const pendingTagIds = new Set<string>();
-  let refreshOrganizationId: string | undefined;
+  let needsRefresh = false;
 
   // A refetch from another row may not include our edits yet.
   createEffect(() => {
     const tags = props.tags;
-    if (!pendingTagIds.size && !refreshOrganizationId) {
+    if (!needsRefresh) {
       setTags(tags);
     }
   });
 
-  function refreshList() {
-    if (refreshOrganizationId && !pendingTagIds.size && !isOpen()) {
-      void queryClient.invalidateQueries({
-        queryKey: ['organizations', refreshOrganizationId, 'documents', 'list'],
-      });
-      refreshOrganizationId = undefined;
+  function refreshDocuments() {
+    if (needsRefresh && !pendingTagIds.size && !isOpen()) {
+      needsRefresh = false;
+      const documents = ['organizations', organizationId, 'documents'];
+      void queryClient.invalidateQueries({ queryKey: [...documents, 'list'] });
+      void queryClient.invalidateQueries({ queryKey: [...documents, documentId], exact: true });
     }
   }
 
   function onOpenChange(open: boolean) {
     setIsOpen(open);
-    refreshList();
+    refreshDocuments();
   }
   onCleanup(() => onOpenChange(false));
 
@@ -49,13 +50,13 @@ export function useDocumentTags(props: {
     if (saved === selected) {
       return;
     }
+    needsRefresh = true;
     setSelected(selected);
 
     // The active save for this tag will pick up the latest selection.
     if (pendingTagIds.has(tag.id)) {
       return;
     }
-    const { organizationId, documentId } = props;
     pendingTagIds.add(tag.id);
     try {
       while (saved !== isSelected()) {
@@ -70,8 +71,7 @@ export function useDocumentTags(props: {
       throw error;
     } finally {
       pendingTagIds.delete(tag.id);
-      refreshOrganizationId = organizationId;
-      refreshList();
+      refreshDocuments();
     }
   }
 

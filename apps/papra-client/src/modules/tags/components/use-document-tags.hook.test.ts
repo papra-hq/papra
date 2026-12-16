@@ -25,18 +25,18 @@ afterEach(() => vi.restoreAllMocks());
 function setup() {
   const refresh = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue();
   const [getServerTags, setServerTags] = createSignal<Tag[]>([]);
-  const editor = createRoot((dispose) => {
+  return createRoot((dispose) => {
     onTestFinished(dispose);
-    return useDocumentTags({
+    const editor = useDocumentTags({
       documentId: 'doc',
       organizationId: 'org',
       get tags() {
         return getServerTags();
       },
     });
+    editor.onOpenChange(true);
+    return { ...editor, refresh, setServerTags, dispose };
   });
-  editor.onOpenChange(true);
-  return { ...editor, refresh, setServerTags };
 }
 
 test('a background refresh updates an open picker without overwriting a pending edit', async () => {
@@ -51,26 +51,31 @@ test('a background refresh updates an open picker without overwriting a pending 
   expect(editor.refresh).not.toHaveBeenCalled();
 
   editor.onOpenChange(false);
-  expect(editor.refresh).toHaveBeenCalledOnce();
+  expect(editor.refresh).toHaveBeenCalledTimes(2);
   editor.setServerTags([tag]);
   expect(editor.getTags()).toEqual([tag]);
 });
 
-test('closing before the last save finishes refreshes once after both saves', async () => {
+test('leaving during a save refreshes the original document and list, not the file', async () => {
   const editor = setup();
   const save = Promise.withResolvers<void>();
   vi.mocked(addTagToDocument).mockReturnValueOnce(save.promise);
   const first = editor.updateTag(tag, true);
   await editor.updateTag(second, true);
-  editor.onOpenChange(false);
   editor.setServerTags([]);
   expect(editor.getTags()).toEqual([tag, second]);
+  editor.dispose();
   expect(editor.refresh).not.toHaveBeenCalled();
 
   save.resolve();
   await first;
-  expect(editor.refresh).toHaveBeenCalledExactlyOnceWith({
+  expect(editor.refresh).toHaveBeenCalledTimes(2);
+  expect(editor.refresh).toHaveBeenCalledWith({
     queryKey: ['organizations', 'org', 'documents', 'list'],
+  });
+  expect(editor.refresh).toHaveBeenCalledWith({
+    queryKey: ['organizations', 'org', 'documents', 'doc'],
+    exact: true,
   });
 });
 
@@ -125,5 +130,5 @@ test('unchecking a tag waits for its addition to finish before removing it', asy
   await Promise.all([addition, removal]);
   expect(writes).toEqual(['added', 'removed']);
   expect(editor.getTags()).toEqual([]);
-  expect(editor.refresh).toHaveBeenCalledOnce();
+  expect(editor.refresh).toHaveBeenCalledTimes(2);
 });
