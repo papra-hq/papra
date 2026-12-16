@@ -11,7 +11,7 @@ import {
   getCoreRowModel,
   getPaginationRowModel,
 } from '@tanstack/solid-table';
-import { For, Match, Show, Switch } from 'solid-js';
+import { createMemo, For, Match, mergeProps, Show, Switch } from 'solid-js';
 import { RelativeTime } from '@/modules/i18n/components/RelativeTime';
 import { useI18n } from '@/modules/i18n/i18n.provider';
 import { cn } from '@/modules/shared/style/cn';
@@ -84,11 +84,10 @@ export const documentDateColumn: ColumnDef<Document> = {
   enableSorting: true,
   cell: (data) => {
     const { t } = useI18n();
-    const value = data.getValue<Date | null | undefined>();
     return (
       <span class="text-muted-foreground hidden sm:block">
         <Show
-          when={value}
+          when={data.getValue<Date | null | undefined>()}
           fallback={<span class="text-muted-foreground/50">{t('documents.info.no-date')}</span>}
         >
           {(date) => <RelativeTime date={date()} />}
@@ -239,6 +238,12 @@ export const DocumentsPaginatedList: Component<{
     manualSorting: true,
   });
 
+  // TanStack rebuilds rows and cells on refetch. Keep controls mounted and update their context.
+  const getRowIds = () => table.getRowModel().rows.map((row) => row.id);
+  const getCellRenderers = createMemo(() =>
+    table.getVisibleLeafColumns().map((column) => column.columnDef.cell),
+  );
+
   return (
     <div>
       <Switch>
@@ -288,21 +293,23 @@ export const DocumentsPaginatedList: Component<{
             </TableHeader>
 
             <TableBody>
-              <Show when={table.getRowModel().rows?.length}>
-                <For each={table.getRowModel().rows}>
-                  {(row) => (
-                    <TableRow data-state={row.getIsSelected() && 'selected'}>
-                      <For each={row.getVisibleCells()}>
-                        {(cell) => (
-                          <TableCell>
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                          </TableCell>
-                        )}
+              <For each={getRowIds()}>
+                {(id) => {
+                  const getRow = createMemo(() => table.getRow(id));
+                  return (
+                    <TableRow data-state={getRow().getIsSelected() && 'selected'}>
+                      <For each={getCellRenderers()}>
+                        {(render, index) => {
+                          const context = mergeProps(() =>
+                            getRow().getVisibleCells()[index()].getContext(),
+                          );
+                          return <TableCell>{flexRender(render, context)}</TableCell>;
+                        }}
                       </For>
                     </TableRow>
-                  )}
-                </For>
-              </Show>
+                  );
+                }}
+              </For>
             </TableBody>
           </Table>
 
