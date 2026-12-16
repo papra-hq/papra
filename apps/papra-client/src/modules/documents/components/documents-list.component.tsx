@@ -148,7 +148,7 @@ export function createDocumentMetadataColumns({
         />
       ),
     },
-  } satisfies Record<'documentDateColumn' | 'createdAtColumn' | 'tagsColumn', ColumnDef<Document>>;
+  } satisfies Record<string, ColumnDef<Document>>;
 }
 
 export const { documentDateColumn, createdAtColumn, tagsColumn } = createDocumentMetadataColumns();
@@ -189,7 +189,7 @@ const DocumentCustomPropertyValue: Component<{
   value: unknown;
 }> = (props) => {
   const { formatDate, t } = useI18n();
-  const displayValue = createMemo(() =>
+  const displayValue = () =>
     formatDocumentCustomPropertyValue({
       type: props.type,
       value: props.value,
@@ -198,8 +198,7 @@ const DocumentCustomPropertyValue: Component<{
         true: t('documents.list.columns.boolean.true'),
         false: t('documents.list.columns.boolean.false'),
       },
-    }),
-  );
+    });
 
   return (
     <Show

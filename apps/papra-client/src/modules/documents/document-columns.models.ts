@@ -84,6 +84,10 @@ export function getCustomPropertyDocumentColumnId({
   return `customProperty:${propertyDefinitionId}`;
 }
 
+function joinNames(names: string[]) {
+  return names.length > 0 ? names.join(', ') : null;
+}
+
 export function formatDocumentCustomPropertyValue({
   type,
   value,
@@ -119,19 +123,13 @@ export function formatDocumentCustomPropertyValue({
       return typeof value === 'boolean' ? (value ? booleanLabels.true : booleanLabels.false) : null;
     case 'select':
       return rawPropertyValueAsOption(value)?.name ?? null;
-    case 'multi_select': {
-      const options = rawPropertyValueAsOptionArray(value);
-      return options.length > 0 ? options.map(({ name }) => name).join(', ') : null;
-    }
-    case 'user_relation': {
-      const users = rawPropertyValueAsUserArray(value);
-      return users.length > 0
-        ? users.map(({ name, email }) => name?.trim() || email).join(', ')
-        : null;
-    }
-    case 'document_relation': {
-      const documents = rawPropertyValueAsRelatedDocumentArray(value);
-      return documents.length > 0 ? documents.map(({ name }) => name).join(', ') : null;
-    }
+    case 'multi_select':
+      return joinNames(rawPropertyValueAsOptionArray(value).map(({ name }) => name));
+    case 'user_relation':
+      return joinNames(
+        rawPropertyValueAsUserArray(value).map(({ name, email }) => name?.trim() || email),
+      );
+    case 'document_relation':
+      return joinNames(rawPropertyValueAsRelatedDocumentArray(value).map(({ name }) => name));
   }
 }

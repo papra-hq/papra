@@ -1,24 +1,11 @@
 import { createRoot, createSignal } from 'solid-js';
 import { describe, expect, onTestFinished, test } from 'vitest';
+import { createTestStorage } from '@/modules/shared/signals/persistence/persistence.test-utils';
 import {
   DEFAULT_DOCUMENT_COLUMN_IDS,
   getDocumentColumnsStorageKey,
 } from './document-columns.models';
 import { createDocumentColumnPreferences } from './document-columns.preferences';
-
-function createTestStorage(initialEntries: Record<string, string> = {}) {
-  const entries = new Map(Object.entries(initialEntries));
-  return {
-    getItem: (key: string) => entries.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      entries.set(key, value);
-    },
-    removeItem: (key: string) => {
-      entries.delete(key);
-    },
-    getEntries: () => Object.fromEntries(entries),
-  };
-}
 
 function setupPreferences({
   organizationId = 'organization-a',
@@ -31,22 +18,20 @@ function setupPreferences({
       getOrganizationId,
       storage,
     });
-    return { getColumnIds, setColumnIds, setOrganizationId };
+    return { getColumnIds, setColumnIds, setOrganizationId, storage };
   });
 }
 
 describe('document column preferences', () => {
   test('uses the built-in defaults without writing them to storage', () => {
-    const storage = createTestStorage();
-    const { getColumnIds } = setupPreferences({ storage });
+    const { getColumnIds, storage } = setupPreferences();
 
     expect(getColumnIds()).to.eql(DEFAULT_DOCUMENT_COLUMN_IDS);
-    expect(storage.getEntries()).to.eql({});
+    expect(storage.getStorage()).to.eql({});
   });
 
   test('restores saved column order and preserves an explicitly empty selection', () => {
-    const storage = createTestStorage();
-    const { setColumnIds } = setupPreferences({ storage });
+    const { setColumnIds, storage } = setupPreferences();
 
     setColumnIds(['createdAt', 'customProperty:property-a', 'tags']);
     expect(setupPreferences({ storage }).getColumnIds()).to.eql([
@@ -60,25 +45,21 @@ describe('document column preferences', () => {
   });
 
   test('keeps preferences isolated when separate tabs update different organizations', () => {
-    const storage = createTestStorage();
-    const tabA = setupPreferences({ organizationId: 'organization-a', storage });
-    const tabB = setupPreferences({ organizationId: 'organization-b', storage });
+    const tabA = setupPreferences();
+    const tabB = setupPreferences({ organizationId: 'organization-b', storage: tabA.storage });
 
     tabA.setColumnIds(['tags']);
     tabB.setColumnIds(['createdAt']);
 
-    expect(storage.getEntries()).to.eql({
+    expect(tabA.storage.getStorage()).to.eql({
       [getDocumentColumnsStorageKey({ organizationId: 'organization-a' })]: '["tags"]',
       [getDocumentColumnsStorageKey({ organizationId: 'organization-b' })]: '["createdAt"]',
     });
-    expect(setupPreferences({ organizationId: 'organization-a', storage }).getColumnIds()).to.eql([
-      'tags',
-    ]);
+    expect(setupPreferences({ storage: tabA.storage }).getColumnIds()).to.eql(['tags']);
   });
 
   test('switches storage when navigating between organizations', () => {
-    const storage = createTestStorage();
-    const { getColumnIds, setColumnIds, setOrganizationId } = setupPreferences({ storage });
+    const { getColumnIds, setColumnIds, setOrganizationId } = setupPreferences();
 
     setColumnIds(['tags']);
     setOrganizationId('organization-b');
@@ -98,13 +79,12 @@ describe('document column preferences', () => {
   });
 
   test('restores changes saved in another tab while an organization was inactive', () => {
-    const storage = createTestStorage();
-    const tab = setupPreferences({ storage });
+    const tab = setupPreferences();
     tab.setColumnIds(['tags']);
     tab.setOrganizationId('organization-b');
     tab.setColumnIds(['createdAt']);
 
-    setupPreferences({ storage }).setColumnIds([]);
+    setupPreferences({ storage: tab.storage }).setColumnIds([]);
     tab.setOrganizationId('organization-a');
 
     expect(tab.getColumnIds()).to.eql([]);

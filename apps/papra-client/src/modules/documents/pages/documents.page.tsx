@@ -121,17 +121,17 @@ export const DocumentsPage: Component = () => {
       : [];
   const getDocumentColumnOptions = createMemo<DocumentColumnOption[]>(() => [
     {
-      id: 'tags',
+      id: tagsColumn.accessorKey,
       label: t('documents.list.table.headers.tags'),
       column: tagsColumn,
     },
     {
-      id: 'documentDate',
+      id: documentDateColumn.accessorKey,
       label: t('documents.list.table.headers.document-date'),
       column: documentDateColumn,
     },
     {
-      id: 'createdAt',
+      id: createdAtColumn.accessorKey,
       label: t('documents.list.table.headers.created'),
       column: createdAtColumn,
     },

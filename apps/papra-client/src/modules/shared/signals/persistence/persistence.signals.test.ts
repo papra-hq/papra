@@ -1,24 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { createPersistedSignal } from './persistence.signals';
-
-function createTestStorage(initialEntries: Record<string, string> = {}) {
-  const storage = new Map<string, string>(Object.entries(initialEntries));
-
-  return {
-    getItem(key: string) {
-      return storage.get(key) ?? null;
-    },
-    setItem(key: string, value: string) {
-      storage.set(key, value);
-    },
-    removeItem(key: string) {
-      storage.delete(key);
-    },
-    getStorage() {
-      return Object.fromEntries(storage.entries());
-    },
-  };
-}
+import { createTestStorage } from './persistence.test-utils';
 
 describe('persistence.signals', () => {
   describe('createPersistedSignal', () => {
