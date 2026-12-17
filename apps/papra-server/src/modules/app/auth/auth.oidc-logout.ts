@@ -174,7 +174,7 @@ export async function handleBackchannelLogout({
     {
       issuer: metadata.issuer,
       audience: provider.clientId,
-      requiredClaims: ['iat', 'jti'],
+      requiredClaims: ['iat', 'exp', 'jti'],
       maxTokenAge: '5 minutes',
     },
   ).catch(() => {
@@ -185,7 +185,7 @@ export async function handleBackchannelLogout({
   const { events, nonce, sub, jti } = payload as {
     events?: Record<string, unknown>;
     nonce?: unknown;
-    sub?: string;
+    sub?: unknown;
     jti?: unknown;
   };
 
@@ -198,7 +198,7 @@ export async function handleBackchannelLogout({
   }
 
   // Papra does not keep the provider's session ID, so the subject is required
-  if (sub === undefined || sub === '') {
+  if (typeof sub !== 'string' || sub === '') {
     throw createInvalidLogoutTokenError('The logout token has no subject');
   }
 

@@ -36,9 +36,13 @@ async function createTestKeys() {
 
   const signLogoutToken = async (
     claims: Record<string, unknown> = {},
-    { audience = provider.clientId, tokenIssuer = issuer } = {},
-  ) =>
-    new SignJWT({
+    {
+      audience = provider.clientId,
+      tokenIssuer = issuer,
+      expirationTime = '2m' as string | null,
+    } = {},
+  ) => {
+    const jwt = new SignJWT({
       events: { [backchannelLogoutEvent]: {} },
       sub: 'idp-user-1',
       jti: crypto.randomUUID(),
@@ -47,9 +51,12 @@ async function createTestKeys() {
       .setProtectedHeader({ alg: 'RS256', kid: 'k1', typ: 'logout+jwt' })
       .setIssuer(tokenIssuer)
       .setAudience(audience)
-      .setIssuedAt()
-      .setExpirationTime('2m')
-      .sign(privateKey);
+      .setIssuedAt();
+
+    return (expirationTime === null ? jwt : jwt.setExpirationTime(expirationTime)).sign(
+      privateKey,
+    );
+  };
 
   return { oidcLogoutServices, signLogoutToken };
 }
@@ -145,7 +152,10 @@ describe('auth oidc-logout', () => {
         }),
         'a token without a jti': await signLogoutToken({ jti: undefined }),
         'a token with a non-string jti': await signLogoutToken({ jti: 42 }),
+        'a token without an expiration': await signLogoutToken({}, { expirationTime: null }),
         'a token without a subject': await signLogoutToken({ sub: undefined, sid: 'idp-session' }),
+        'a token with a null subject': await signLogoutToken({ sub: null }),
+        'a token with a non-string subject': await signLogoutToken({ sub: 123 }),
         'a token for another client': await signLogoutToken({}, { audience: 'another-client' }),
         'a token from another issuer': await signLogoutToken(
           {},
