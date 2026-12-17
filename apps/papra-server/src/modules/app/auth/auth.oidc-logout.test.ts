@@ -1,14 +1,18 @@
 import type { OidcLogoutServices, ProviderMetadata } from './auth.oidc-logout';
+import { eq } from 'drizzle-orm';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { describe, expect, test } from 'vitest';
 import { overrideConfig } from '../../config/config.test-utils';
 import { createInMemoryDatabase } from '../database/database.test-utils';
+import { createEventServices } from '../events/events.services';
+import { createAuthEmailsServices } from './auth.emails.services';
 import {
+  createSignInSnapshotRecorder,
   getEndSessionUrl,
-  getSessionSignInSnapshot,
   handleBackchannelLogout,
 } from './auth.oidc-logout';
-import { sessionsTable } from './auth.tables';
+import { getAuth } from './auth.services';
+import { accountsTable, sessionsTable } from './auth.tables';
 
 const issuer = 'https://id.example.com';
 const backchannelLogoutEvent = 'http://schemas.openid.net/event/backchannel-logout';
@@ -321,29 +325,82 @@ describe('auth oidc-logout', () => {
     });
   });
 
-  describe('getSessionSignInSnapshot', () => {
-    test('a sign-in with a custom provider keeps the provider and the ID token the account holds at that moment', async () => {
-      const { db } = await createTestDatabase();
+  describe('createSignInSnapshotRecorder', () => {
+    test('a sign-in with a custom provider keeps the provider and the ID token its own callback wrote', async () => {
       const config = overrideConfig({ auth: { providers: { customs: [provider] } } });
+      const recorder = createSignInSnapshotRecorder({ config });
+      const context = { params: { providerId: 'pocket-id' } };
 
-      expect(
-        await getSessionSignInSnapshot({ db, config, userId: 'usr_1', providerId: 'pocket-id' }),
-      ).to.eql({ signInProviderId: 'pocket-id', signInIdToken: 'newer-id-token-of-ada' });
-      expect(
-        await getSessionSignInSnapshot({ db, config, userId: 'usr_2', providerId: 'pocket-id' }),
-      ).to.eql({ signInProviderId: 'pocket-id', signInIdToken: null });
+      recorder.recordAccountTokens({ account: { idToken: 'id-token-of-ada' }, context });
+
+      expect(recorder.takeSessionSignInSnapshot({ context })).to.eql({
+        signInProviderId: 'pocket-id',
+        signInIdToken: 'id-token-of-ada',
+      });
+      // A callback without an ID token keeps the provider but no hint
+      expect(recorder.takeSessionSignInSnapshot({ context })).to.eql({
+        signInProviderId: 'pocket-id',
+        signInIdToken: null,
+      });
     });
 
     test('any other sign-in method keeps nothing', async () => {
+      const config = overrideConfig({ auth: { providers: { customs: [provider] } } });
+      const recorder = createSignInSnapshotRecorder({ config });
+
+      for (const context of [{ params: { providerId: 'other-idp' } }, { params: {} }, {}, null]) {
+        recorder.recordAccountTokens({ account: { idToken: 'some-id-token' }, context });
+
+        expect(recorder.takeSessionSignInSnapshot({ context })).to.eql(null);
+      }
+    });
+
+    test('concurrent sign-ins to the same account each keep the ID token of their own callback', async () => {
       const { db } = await createTestDatabase();
       const config = overrideConfig({ auth: { providers: { customs: [provider] } } });
+      const { auth } = getAuth({
+        db,
+        config,
+        authEmailsServices: createAuthEmailsServices({
+          emailsServices: { name: 'test', sendEmail: async () => {} },
+        }),
+        eventServices: createEventServices(),
+      });
+      const hooks = auth.options.databaseHooks;
 
-      expect(
-        await getSessionSignInSnapshot({ db, config, userId: 'usr_1', providerId: 'other-idp' }),
-      ).to.eql(null);
-      expect(
-        await getSessionSignInSnapshot({ db, config, userId: 'usr_1', providerId: undefined }),
-      ).to.eql(null);
+      // Better Auth gives every request its own endpoint context object
+      const callbackA = { params: { providerId: 'pocket-id' } };
+      const callbackB = { params: { providerId: 'pocket-id' } };
+
+      const writeAccountTokens = async ({
+        idToken,
+        context,
+      }: {
+        idToken: string;
+        context: object;
+      }) => {
+        await hooks?.account?.update?.before?.({ idToken }, context as never);
+        await db.update(accountsTable).set({ idToken }).where(eq(accountsTable.id, 'auth_acc_1'));
+      };
+      const createSession = async ({ context }: { context: object }) => {
+        const session = { userId: 'usr_1', token: 'token', expiresAt: new Date() };
+        const result = await hooks?.session?.create?.before?.(session as never, context as never);
+
+        return result === undefined ? session : result.data;
+      };
+
+      // B writes its token to the shared account after A wrote its own, but before A creates its session
+      await writeAccountTokens({ idToken: 'id-token-of-callback-a', context: callbackA });
+      await writeAccountTokens({ idToken: 'id-token-of-callback-b', context: callbackB });
+
+      expect(await createSession({ context: callbackA })).to.include({
+        signInProviderId: 'pocket-id',
+        signInIdToken: 'id-token-of-callback-a',
+      });
+      expect(await createSession({ context: callbackB })).to.include({
+        signInProviderId: 'pocket-id',
+        signInIdToken: 'id-token-of-callback-b',
+      });
     });
   });
 });

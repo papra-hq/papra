@@ -96,32 +96,50 @@ export function createOidcLogoutServices({
 }
 
 // What a new session keeps from its sign-in, so a later sign-in elsewhere cannot change its logout
-// Better Auth stores the account's tokens before it creates the session, so this reads the fresh ID token
-export async function getSessionSignInSnapshot({
-  db,
-  config,
-  userId,
-  providerId,
-}: {
-  db: Database;
-  config: Config;
-  userId: string;
-  providerId: unknown;
-}): Promise<{ signInProviderId: string; signInIdToken: string | null } | null> {
-  const provider = config.auth.providers.customs.find((custom) => custom.providerId === providerId);
+// Better Auth runs a sign-in callback's account write and session creation under one endpoint context object,
+// so the ID token is keyed by that object: a concurrent sign-in to the same account cannot swap it
+export function createSignInSnapshotRecorder({ config }: { config: Config }) {
+  const idTokensByRequest = new WeakMap<object, string>();
 
-  if (provider === undefined) {
-    return null;
-  }
+  return {
+    // Called when Better Auth creates or updates an account with the tokens of the current callback
+    recordAccountTokens: ({
+      account,
+      context,
+    }: {
+      account: { idToken?: unknown };
+      context: unknown;
+    }) => {
+      if (isJsonObject(context) && typeof account.idToken === 'string') {
+        idTokensByRequest.set(context, account.idToken);
+      }
+    },
 
-  const [account] = await db
-    .select({ idToken: accountsTable.idToken })
-    .from(accountsTable)
-    .where(
-      and(eq(accountsTable.userId, userId), eq(accountsTable.providerId, provider.providerId)),
-    );
+    // Called when Better Auth creates the session of the current request
+    takeSessionSignInSnapshot: ({
+      context,
+    }: {
+      context: unknown;
+    }): { signInProviderId: string; signInIdToken: string | null } | null => {
+      if (!isJsonObject(context)) {
+        return null;
+      }
 
-  return { signInProviderId: provider.providerId, signInIdToken: account?.idToken ?? null };
+      const params = isJsonObject(context.params) ? context.params : {};
+      const provider = config.auth.providers.customs.find(
+        (custom) => custom.providerId === params.providerId,
+      );
+
+      const signInIdToken = idTokensByRequest.get(context) ?? null;
+      idTokensByRequest.delete(context);
+
+      if (provider === undefined) {
+        return null;
+      }
+
+      return { signInProviderId: provider.providerId, signInIdToken };
+    },
+  };
 }
 
 // Where to send the browser after sign-out so the provider session ends too, or null

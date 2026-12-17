@@ -11,7 +11,7 @@ import { createLogger } from '../../shared/logger/logger';
 import { usersTable } from '../../users/users.table';
 import { createForbiddenEmailDomainError } from './auth.errors';
 import { getTrustedOrigins, isEmailDomainAllowed } from './auth.models';
-import { getSessionSignInSnapshot } from './auth.oidc-logout';
+import { createSignInSnapshotRecorder } from './auth.oidc-logout';
 import { accountsTable, sessionsTable, twoFactorTable, verificationsTable } from './auth.tables';
 
 export type Auth = ReturnType<typeof getAuth>['auth'];
@@ -33,6 +33,7 @@ export function getAuth({
 
   const { trustedOrigins } = getTrustedOrigins({ config });
   const { serverBaseUrl } = getServerBaseUrl({ config });
+  const signInSnapshotRecorder = createSignInSnapshotRecorder({ config });
 
   const auth = betterAuth({
     secret,
@@ -87,16 +88,23 @@ export function getAuth({
     },
 
     databaseHooks: {
+      account: {
+        create: {
+          before: async (account, context) => {
+            signInSnapshotRecorder.recordAccountTokens({ account, context });
+          },
+        },
+        update: {
+          before: async (account, context) => {
+            signInSnapshotRecorder.recordAccountTokens({ account, context });
+          },
+        },
+      },
       session: {
         create: {
           // Records which custom provider and ID token a session came from, so sign-out ends that provider's session
           before: async (session, context) => {
-            const snapshot = await getSessionSignInSnapshot({
-              db,
-              config,
-              userId: session.userId,
-              providerId: context?.params?.providerId,
-            });
+            const snapshot = signInSnapshotRecorder.takeSessionSignInSnapshot({ context });
 
             if (snapshot === null) {
               return;
