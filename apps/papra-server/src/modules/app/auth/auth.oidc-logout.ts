@@ -95,6 +95,35 @@ export function createOidcLogoutServices({
   };
 }
 
+// What a new session keeps from its sign-in, so a later sign-in elsewhere cannot change its logout
+// Better Auth stores the account's tokens before it creates the session, so this reads the fresh ID token
+export async function getSessionSignInSnapshot({
+  db,
+  config,
+  userId,
+  providerId,
+}: {
+  db: Database;
+  config: Config;
+  userId: string;
+  providerId: unknown;
+}): Promise<{ signInProviderId: string; signInIdToken: string | null } | null> {
+  const provider = config.auth.providers.customs.find((custom) => custom.providerId === providerId);
+
+  if (provider === undefined) {
+    return null;
+  }
+
+  const [account] = await db
+    .select({ idToken: accountsTable.idToken })
+    .from(accountsTable)
+    .where(
+      and(eq(accountsTable.userId, userId), eq(accountsTable.providerId, provider.providerId)),
+    );
+
+  return { signInProviderId: provider.providerId, signInIdToken: account?.idToken ?? null };
+}
+
 // Where to send the browser after sign-out so the provider session ends too, or null
 export async function getEndSessionUrl({
   db,
@@ -109,9 +138,12 @@ export async function getEndSessionUrl({
   sessionId: string;
   oidcLogoutServices: OidcLogoutServices;
 }): Promise<{ url: string | null }> {
-  // The provider this session signed in with: another browser's sign-in must not change it
+  // The provider and ID token of this session's sign-in: another browser's sign-in must not change them
   const [session] = await db
-    .select({ signInProviderId: sessionsTable.signInProviderId })
+    .select({
+      signInProviderId: sessionsTable.signInProviderId,
+      signInIdToken: sessionsTable.signInIdToken,
+    })
     .from(sessionsTable)
     .where(and(eq(sessionsTable.id, sessionId), eq(sessionsTable.userId, userId)));
 
@@ -122,18 +154,9 @@ export async function getEndSessionUrl({
       discoveryUrl !== undefined,
   );
 
-  if (provider === undefined) {
-    return { url: null };
-  }
+  const idToken = session?.signInIdToken;
 
-  const [account] = await db
-    .select({ idToken: accountsTable.idToken })
-    .from(accountsTable)
-    .where(
-      and(eq(accountsTable.userId, userId), eq(accountsTable.providerId, provider.providerId)),
-    );
-
-  if (account?.idToken == null) {
+  if (provider === undefined || idToken == null) {
     return { url: null };
   }
 
@@ -147,7 +170,7 @@ export async function getEndSessionUrl({
 
   const { clientBaseUrl } = getClientBaseUrl({ config });
   const url = new URL(endSessionEndpoint);
-  url.searchParams.set('id_token_hint', account.idToken);
+  url.searchParams.set('id_token_hint', idToken);
   url.searchParams.set('client_id', provider.clientId);
   url.searchParams.set('post_logout_redirect_uri', new URL('/login', clientBaseUrl).toString());
 

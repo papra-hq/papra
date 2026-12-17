@@ -3,7 +3,11 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { describe, expect, test } from 'vitest';
 import { overrideConfig } from '../../config/config.test-utils';
 import { createInMemoryDatabase } from '../database/database.test-utils';
-import { getEndSessionUrl, handleBackchannelLogout } from './auth.oidc-logout';
+import {
+  getEndSessionUrl,
+  getSessionSignInSnapshot,
+  handleBackchannelLogout,
+} from './auth.oidc-logout';
 import { sessionsTable } from './auth.tables';
 
 const issuer = 'https://id.example.com';
@@ -53,9 +57,7 @@ async function createTestKeys() {
       .setAudience(audience)
       .setIssuedAt();
 
-    return (expirationTime === null ? jwt : jwt.setExpirationTime(expirationTime)).sign(
-      privateKey,
-    );
+    return (expirationTime === null ? jwt : jwt.setExpirationTime(expirationTime)).sign(privateKey);
   };
 
   return { oidcLogoutServices, signLogoutToken };
@@ -75,7 +77,8 @@ async function createTestDatabase() {
         userId: 'usr_1',
         providerId: 'pocket-id',
         accountId: 'idp-user-1',
-        idToken: 'id-token-of-ada',
+        // Overwritten by a later sign-in in another browser
+        idToken: 'newer-id-token-of-ada',
       },
       { id: 'auth_acc_2', userId: 'usr_2', providerId: 'pocket-id', accountId: 'idp-user-2' },
       {
@@ -89,7 +92,14 @@ async function createTestDatabase() {
       },
     ],
     sessions: [
-      { id: 'auth_ses_1', userId: 'usr_1', token: 't1', expiresAt, signInProviderId: 'pocket-id' },
+      {
+        id: 'auth_ses_1',
+        userId: 'usr_1',
+        token: 't1',
+        expiresAt,
+        signInProviderId: 'pocket-id',
+        signInIdToken: 'id-token-of-ada',
+      },
       { id: 'auth_ses_2', userId: 'usr_1', token: 't2', expiresAt },
       { id: 'auth_ses_3', userId: 'usr_2', token: 't3', expiresAt, signInProviderId: 'pocket-id' },
     ],
@@ -243,6 +253,25 @@ describe('auth oidc-logout', () => {
       ).to.eql({ url: null });
     });
 
+    test("the url uses the ID token of this session's sign-in, not one a later sign-in stored on the account", async () => {
+      const { db } = await createTestDatabase();
+      const { oidcLogoutServices } = await createTestKeys();
+      const config = overrideConfig({
+        appBaseUrl: 'https://papra.example.com',
+        auth: { providers: { customs: [provider] } },
+      });
+
+      const { url } = await getEndSessionUrl({
+        db,
+        config,
+        userId: 'usr_1',
+        sessionId: 'auth_ses_1',
+        oidcLogoutServices,
+      });
+
+      expect(new URL(url ?? '').searchParams.get('id_token_hint')).to.eql('id-token-of-ada');
+    });
+
     test('the url targets the provider this session signed in with, not the most recently linked one', async () => {
       const { db } = await createTestDatabase();
       const { oidcLogoutServices } = await createTestKeys();
@@ -289,6 +318,32 @@ describe('auth oidc-logout', () => {
           oidcLogoutServices,
         }),
       ).to.eql({ url: null });
+    });
+  });
+
+  describe('getSessionSignInSnapshot', () => {
+    test('a sign-in with a custom provider keeps the provider and the ID token the account holds at that moment', async () => {
+      const { db } = await createTestDatabase();
+      const config = overrideConfig({ auth: { providers: { customs: [provider] } } });
+
+      expect(
+        await getSessionSignInSnapshot({ db, config, userId: 'usr_1', providerId: 'pocket-id' }),
+      ).to.eql({ signInProviderId: 'pocket-id', signInIdToken: 'newer-id-token-of-ada' });
+      expect(
+        await getSessionSignInSnapshot({ db, config, userId: 'usr_2', providerId: 'pocket-id' }),
+      ).to.eql({ signInProviderId: 'pocket-id', signInIdToken: null });
+    });
+
+    test('any other sign-in method keeps nothing', async () => {
+      const { db } = await createTestDatabase();
+      const config = overrideConfig({ auth: { providers: { customs: [provider] } } });
+
+      expect(
+        await getSessionSignInSnapshot({ db, config, userId: 'usr_1', providerId: 'other-idp' }),
+      ).to.eql(null);
+      expect(
+        await getSessionSignInSnapshot({ db, config, userId: 'usr_1', providerId: undefined }),
+      ).to.eql(null);
     });
   });
 });

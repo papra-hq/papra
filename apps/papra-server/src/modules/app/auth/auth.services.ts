@@ -11,6 +11,7 @@ import { createLogger } from '../../shared/logger/logger';
 import { usersTable } from '../../users/users.table';
 import { createForbiddenEmailDomainError } from './auth.errors';
 import { getTrustedOrigins, isEmailDomainAllowed } from './auth.models';
+import { getSessionSignInSnapshot } from './auth.oidc-logout';
 import { accountsTable, sessionsTable, twoFactorTable, verificationsTable } from './auth.tables';
 
 export type Auth = ReturnType<typeof getAuth>['auth'];
@@ -81,24 +82,27 @@ export function getAuth({
     session: {
       additionalFields: {
         signInProviderId: { type: 'string', required: false, input: false },
+        signInIdToken: { type: 'string', required: false, input: false, returned: false },
       },
     },
 
     databaseHooks: {
       session: {
         create: {
-          // Records which custom provider a session came from, so sign-out ends that provider's session
+          // Records which custom provider and ID token a session came from, so sign-out ends that provider's session
           before: async (session, context) => {
-            const providerId: unknown = context?.params?.providerId;
-            const isCustomProvider = config.auth.providers.customs.some(
-              (provider) => provider.providerId === providerId,
-            );
+            const snapshot = await getSessionSignInSnapshot({
+              db,
+              config,
+              userId: session.userId,
+              providerId: context?.params?.providerId,
+            });
 
-            if (!isCustomProvider) {
+            if (snapshot === null) {
               return;
             }
 
-            return { data: { ...session, signInProviderId: providerId } };
+            return { data: { ...session, ...snapshot } };
           },
         },
       },
