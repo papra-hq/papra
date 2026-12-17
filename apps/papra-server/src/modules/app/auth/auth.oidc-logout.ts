@@ -1,7 +1,7 @@
 import type { JWTVerifyGetKey } from 'jose';
 import type { Config } from '../../config/config.types';
 import type { Database } from '../database/database.types';
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { getClientBaseUrl } from '../../config/config.models';
 import { createError } from '../../shared/errors/errors';
@@ -23,6 +23,10 @@ export type OidcLogoutServices = {
 };
 
 const backchannelLogoutEvent = 'http://schemas.openid.net/event/backchannel-logout';
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 export const createInvalidLogoutTokenError = (message: string) =>
   createError({
@@ -96,42 +100,40 @@ export async function getEndSessionUrl({
   db,
   config,
   userId,
+  sessionId,
   oidcLogoutServices,
 }: {
   db: Database;
   config: Config;
   userId: string;
+  sessionId: string;
   oidcLogoutServices: OidcLogoutServices;
 }): Promise<{ url: string | null }> {
-  const providers = config.auth.providers.customs.filter(
-    ({ endSessionOnSignOut, discoveryUrl }) =>
-      endSessionOnSignOut === true && discoveryUrl !== undefined,
+  // The provider this session signed in with: another browser's sign-in must not change it
+  const [session] = await db
+    .select({ signInProviderId: sessionsTable.signInProviderId })
+    .from(sessionsTable)
+    .where(and(eq(sessionsTable.id, sessionId), eq(sessionsTable.userId, userId)));
+
+  const provider = config.auth.providers.customs.find(
+    ({ providerId, endSessionOnSignOut, discoveryUrl }) =>
+      providerId === session?.signInProviderId &&
+      endSessionOnSignOut === true &&
+      discoveryUrl !== undefined,
   );
 
-  if (providers.length === 0) {
+  if (provider === undefined) {
     return { url: null };
   }
 
-  const accounts = await db
-    .select({ providerId: accountsTable.providerId, idToken: accountsTable.idToken })
+  const [account] = await db
+    .select({ idToken: accountsTable.idToken })
     .from(accountsTable)
     .where(
-      and(
-        eq(accountsTable.userId, userId),
-        inArray(
-          accountsTable.providerId,
-          providers.map(({ providerId }) => providerId),
-        ),
-        isNotNull(accountsTable.idToken),
-      ),
-    )
-    .orderBy(accountsTable.updatedAt);
+      and(eq(accountsTable.userId, userId), eq(accountsTable.providerId, provider.providerId)),
+    );
 
-  // The account the user signed in with last
-  const account = accounts.at(-1);
-  const provider = providers.find(({ providerId }) => providerId === account?.providerId);
-
-  if (account?.idToken == null || provider === undefined) {
+  if (account?.idToken == null) {
     return { url: null };
   }
 
@@ -172,7 +174,7 @@ export async function handleBackchannelLogout({
     {
       issuer: metadata.issuer,
       audience: provider.clientId,
-      requiredClaims: ['iat'],
+      requiredClaims: ['iat', 'jti'],
       maxTokenAge: '5 minutes',
     },
   ).catch(() => {
@@ -180,14 +182,19 @@ export async function handleBackchannelLogout({
   });
 
   // An ID token is signed by the same key: the event and the missing nonce tell them apart
-  const { events, nonce, sub } = payload as {
+  const { events, nonce, sub, jti } = payload as {
     events?: Record<string, unknown>;
     nonce?: unknown;
     sub?: string;
+    jti?: unknown;
   };
 
-  if (events?.[backchannelLogoutEvent] === undefined || nonce !== undefined) {
+  if (!isJsonObject(events?.[backchannelLogoutEvent]) || nonce !== undefined) {
     throw createInvalidLogoutTokenError('The token is not a logout token');
+  }
+
+  if (typeof jti !== 'string' || jti === '') {
+    throw createInvalidLogoutTokenError('The logout token has no valid jti');
   }
 
   // Papra does not keep the provider's session ID, so the subject is required

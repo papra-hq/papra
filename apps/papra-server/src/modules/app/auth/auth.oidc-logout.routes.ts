@@ -1,7 +1,7 @@
 import type { RouteDefinitionContext } from '../server.types';
 import { createError } from '../../shared/errors/errors';
 import { createLogger } from '../../shared/logger/logger';
-import { getUser } from './auth.models';
+import { getSession, getUser } from './auth.models';
 import { requireAuthentication } from './auth.middleware';
 import {
   createInvalidLogoutTokenError,
@@ -18,9 +18,21 @@ export function registerOidcLogoutRoutes({ app, db, config }: RouteDefinitionCon
   // Called by the client before signing out, while the session still exists
   app.get('/api/oidc/end-session-url', requireAuthentication(), async (context) => {
     const { userId } = getUser({ context });
+    const { session } = getSession({ context });
+
+    // API keys have no session, so there is no provider session to end
+    if (session?.id === undefined) {
+      return context.json({ url: null });
+    }
 
     try {
-      const { url } = await getEndSessionUrl({ db, config, userId, oidcLogoutServices });
+      const { url } = await getEndSessionUrl({
+        db,
+        config,
+        userId,
+        sessionId: session.id,
+        oidcLogoutServices,
+      });
       return context.json({ url });
     } catch (error) {
       // Signing out of Papra must still work when the provider cannot be reached

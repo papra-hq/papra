@@ -19,6 +19,8 @@ export const sessionsTable = sqliteTable('auth_sessions', {
     onDelete: 'set null',
     onUpdate: 'cascade',
   }),
+  // The custom OIDC provider this session signed in with, null for any other sign-in method
+  signInProviderId: text('sign_in_provider_id'),
 });
 
 export const accountsTable = sqliteTable('auth_accounts', {

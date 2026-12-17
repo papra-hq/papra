@@ -78,7 +78,30 @@ export function getAuth({
       },
     }),
 
+    session: {
+      additionalFields: {
+        signInProviderId: { type: 'string', required: false, input: false },
+      },
+    },
+
     databaseHooks: {
+      session: {
+        create: {
+          // Records which custom provider a session came from, so sign-out ends that provider's session
+          before: async (session, context) => {
+            const providerId: unknown = context?.params?.providerId;
+            const isCustomProvider = config.auth.providers.customs.some(
+              (provider) => provider.providerId === providerId,
+            );
+
+            if (!isCustomProvider) {
+              return;
+            }
+
+            return { data: { ...session, signInProviderId: providerId } };
+          },
+        },
+      },
       user: {
         create: {
           before: async ({ email }) => {

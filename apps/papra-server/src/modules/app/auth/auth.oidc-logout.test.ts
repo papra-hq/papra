@@ -38,13 +38,17 @@ async function createTestKeys() {
     claims: Record<string, unknown> = {},
     { audience = provider.clientId, tokenIssuer = issuer } = {},
   ) =>
-    new SignJWT({ events: { [backchannelLogoutEvent]: {} }, sub: 'idp-user-1', ...claims })
+    new SignJWT({
+      events: { [backchannelLogoutEvent]: {} },
+      sub: 'idp-user-1',
+      jti: crypto.randomUUID(),
+      ...claims,
+    })
       .setProtectedHeader({ alg: 'RS256', kid: 'k1', typ: 'logout+jwt' })
       .setIssuer(tokenIssuer)
       .setAudience(audience)
       .setIssuedAt()
       .setExpirationTime('2m')
-      .setJti(crypto.randomUUID())
       .sign(privateKey);
 
   return { oidcLogoutServices, signLogoutToken };
@@ -67,11 +71,20 @@ async function createTestDatabase() {
         idToken: 'id-token-of-ada',
       },
       { id: 'auth_acc_2', userId: 'usr_2', providerId: 'pocket-id', accountId: 'idp-user-2' },
+      {
+        id: 'auth_acc_3',
+        userId: 'usr_1',
+        providerId: 'other-idp',
+        accountId: 'other-user-1',
+        idToken: 'other-id-token-of-ada',
+        // Linked after the pocket-id sign-in
+        updatedAt: new Date(Date.now() + 1000),
+      },
     ],
     sessions: [
-      { id: 'auth_ses_1', userId: 'usr_1', token: 't1', expiresAt },
+      { id: 'auth_ses_1', userId: 'usr_1', token: 't1', expiresAt, signInProviderId: 'pocket-id' },
       { id: 'auth_ses_2', userId: 'usr_1', token: 't2', expiresAt },
-      { id: 'auth_ses_3', userId: 'usr_2', token: 't3', expiresAt },
+      { id: 'auth_ses_3', userId: 'usr_2', token: 't3', expiresAt, signInProviderId: 'pocket-id' },
     ],
   });
 }
@@ -124,6 +137,14 @@ describe('auth oidc-logout', () => {
       const invalidTokens = {
         'an ID token': await signLogoutToken({ events: undefined, nonce: 'n' }),
         'a token with a nonce': await signLogoutToken({ nonce: 'n' }),
+        'a token whose logout event is not an object': await signLogoutToken({
+          events: { [backchannelLogoutEvent]: null },
+        }),
+        'a token whose logout event is an array': await signLogoutToken({
+          events: { [backchannelLogoutEvent]: [] },
+        }),
+        'a token without a jti': await signLogoutToken({ jti: undefined }),
+        'a token with a non-string jti': await signLogoutToken({ jti: 42 }),
         'a token without a subject': await signLogoutToken({ sub: undefined, sid: 'idp-session' }),
         'a token for another client': await signLogoutToken({}, { audience: 'another-client' }),
         'a token from another issuer': await signLogoutToken(
@@ -154,7 +175,13 @@ describe('auth oidc-logout', () => {
         auth: { providers: { customs: [provider] } },
       });
 
-      const { url } = await getEndSessionUrl({ db, config, userId: 'usr_1', oidcLogoutServices });
+      const { url } = await getEndSessionUrl({
+        db,
+        config,
+        userId: 'usr_1',
+        sessionId: 'auth_ses_1',
+        oidcLogoutServices,
+      });
 
       const parsed = new URL(url ?? '');
       expect(`${parsed.origin}${parsed.pathname}`).to.eql(`${issuer}/end-session`);
@@ -179,6 +206,7 @@ describe('auth oidc-logout', () => {
           db,
           config: configFor(false),
           userId: 'usr_1',
+          sessionId: 'auth_ses_1',
           oidcLogoutServices,
         }),
       ).to.eql({ url: null });
@@ -187,6 +215,7 @@ describe('auth oidc-logout', () => {
           db,
           config: configFor(true),
           userId: 'usr_2',
+          sessionId: 'auth_ses_3',
           oidcLogoutServices,
         }),
       ).to.eql({ url: null });
@@ -195,10 +224,59 @@ describe('auth oidc-logout', () => {
           db,
           config: configFor(true),
           userId: 'usr_1',
+          sessionId: 'auth_ses_1',
           oidcLogoutServices: {
             ...oidcLogoutServices,
             getProviderMetadata: async () => ({ issuer }),
           },
+        }),
+      ).to.eql({ url: null });
+    });
+
+    test('the url targets the provider this session signed in with, not the most recently linked one', async () => {
+      const { db } = await createTestDatabase();
+      const { oidcLogoutServices } = await createTestKeys();
+      const otherProvider = { ...provider, providerId: 'other-idp', clientId: 'other-client' };
+      const config = overrideConfig({
+        appBaseUrl: 'https://papra.example.com',
+        auth: { providers: { customs: [provider, otherProvider] } },
+      });
+
+      const { url } = await getEndSessionUrl({
+        db,
+        config,
+        userId: 'usr_1',
+        sessionId: 'auth_ses_1',
+        oidcLogoutServices,
+      });
+
+      expect(new URL(url ?? '').searchParams.get('id_token_hint')).to.eql('id-token-of-ada');
+    });
+
+    test('a session that did not sign in with a custom provider, or belongs to someone else, gets no url', async () => {
+      const { db } = await createTestDatabase();
+      const { oidcLogoutServices } = await createTestKeys();
+      const config = overrideConfig({
+        appBaseUrl: 'https://papra.example.com',
+        auth: { providers: { customs: [provider] } },
+      });
+
+      expect(
+        await getEndSessionUrl({
+          db,
+          config,
+          userId: 'usr_1',
+          sessionId: 'auth_ses_2',
+          oidcLogoutServices,
+        }),
+      ).to.eql({ url: null });
+      expect(
+        await getEndSessionUrl({
+          db,
+          config,
+          userId: 'usr_1',
+          sessionId: 'auth_ses_3',
+          oidcLogoutServices,
         }),
       ).to.eql({ url: null });
     });

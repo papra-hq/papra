@@ -101,6 +101,9 @@ async function getEndSessionUrl(): Promise<string | null> {
     const { url } = await apiClient<{ url: string | null }>({
       path: '/api/oidc/end-session-url',
       method: 'GET',
+      // Covers the whole lookup, body included, so a hung request cannot block sign-out
+      signal: AbortSignal.timeout(5_000),
+      retry: false,
     });
     return url;
   } catch {
