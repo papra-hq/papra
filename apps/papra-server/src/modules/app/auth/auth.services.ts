@@ -138,11 +138,17 @@ export function getAuth({
       ...(config.auth.providers.customs.length > 0
         ? [
             genericOAuth({
-              config: config.auth.providers.customs.map((oauthConfig) => ({
-                ...oauthConfig,
-                disableSignUp: !config.auth.isRegistrationEnabled,
-                disableImplicitSignUp: !config.auth.isRegistrationEnabled,
-              })),
+              config: config.auth.providers.customs.map(
+                ({
+                  endSessionOnSignOut: _endSessionOnSignOut,
+                  backchannelLogout: _backchannelLogout,
+                  ...oauthConfig
+                }) => ({
+                  ...oauthConfig,
+                  disableSignUp: !config.auth.isRegistrationEnabled,
+                  disableImplicitSignUp: !config.auth.isRegistrationEnabled,
+                }),
+              ),
             }),
           ]
         : []),
