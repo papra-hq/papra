@@ -1,5 +1,5 @@
 ---
-'@papra/mobile': minor
+'@papra/mobile': patch
 ---
 
-Added Italian translations.
+Add Italian (it) language support
