@@ -28,6 +28,7 @@ import { addOrganizationSettingsTableMigration } from './list/0025-add-organizat
 import { addIndexesMigration } from './list/0026-add-indexes.migration';
 import { aiCreditsMigration } from './list/0027-ai-credits.migration';
 import { pendingOrganizationInvitationsUniqueMigration } from './list/0028-pending-organization-invitations-unique.migration';
+import { authSessionsSignInSnapshotMigration } from './list/0029-auth-sessions-sign-in-snapshot.migration';
 
 export const migrations: Migration[] = [
   initialSchemaSetupMigration,
@@ -58,4 +59,5 @@ export const migrations: Migration[] = [
   addIndexesMigration,
   aiCreditsMigration,
   pendingOrganizationInvitationsUniqueMigration,
+  authSessionsSignInSnapshotMigration,
 ];

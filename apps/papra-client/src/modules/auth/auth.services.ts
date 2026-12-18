@@ -4,6 +4,7 @@ import type { SsoProviderConfig } from './auth.types';
 import { genericOAuthClient, twoFactorClient } from 'better-auth/client/plugins';
 import { createAuthClient as createBetterAuthClient } from 'better-auth/solid';
 import { buildTimeConfig, isDemoMode } from '../config/config';
+import { apiClient } from '../shared/http/api-client';
 import { queryClient } from '../shared/query/query-client';
 import { trackingServices } from '../tracking/tracking.services';
 import { createDemoAuthClient } from './auth.demo.services';
@@ -26,10 +27,17 @@ export function createAuthClient() {
     getSession: client.getSession,
     signOut: async () => {
       trackingServices.capture({ event: 'User logged out' });
+      // Asked before signing out, while the session still exists
+      const endSessionUrl = await getEndSessionUrl();
       const result = await client.signOut();
       trackingServices.reset();
 
       queryClient.clear();
+
+      if (endSessionUrl !== null) {
+        // Ends the session at the identity provider too, which then returns to the login page
+        window.location.assign(endSessionUrl);
+      }
 
       return result;
     },
@@ -85,5 +93,21 @@ export async function authWithProvider({
 
   if (error) {
     throw error;
+  }
+}
+
+async function getEndSessionUrl(): Promise<string | null> {
+  try {
+    const { url } = await apiClient<{ url: string | null }>({
+      path: '/api/oidc/end-session-url',
+      method: 'GET',
+      // Covers the whole lookup, body included, so a hung request cannot block sign-out
+      signal: AbortSignal.timeout(5_000),
+      retry: false,
+    });
+    return url;
+  } catch {
+    // Signing out of Papra must work even when this fails
+    return null;
   }
 }

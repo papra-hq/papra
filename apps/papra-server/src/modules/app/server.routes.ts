@@ -14,11 +14,13 @@ import { registerPlanEntitlementsRoutes } from '../plan-entitlements/plan-entitl
 import { registerSubscriptionsRoutes } from '../subscriptions/subscriptions.routes';
 import { registerTaggingRulesRoutes } from '../tagging-rules/tagging-rules.routes';
 import { registerWebhooksRoutes } from '../webhooks/webhooks.routes';
+import { registerOidcLogoutRoutes } from './auth/auth.oidc-logout.routes';
 import { registerAuthRoutes } from './auth/auth.routes';
 import { registerOrganizationSettingsRoutes } from '../organizations/organization-settings/organization-settings.routes';
 
 export function registerRoutes(context: RouteDefinitionContext) {
   registerAuthRoutes(context);
+  registerOidcLogoutRoutes(context);
   registerIntakeEmailsRoutes(context);
   registerSubscriptionsRoutes(context);
   registerOrganizationsRoutes(context);

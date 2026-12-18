@@ -11,6 +11,7 @@ import { createLogger } from '../../shared/logger/logger';
 import { usersTable } from '../../users/users.table';
 import { createForbiddenEmailDomainError } from './auth.errors';
 import { getTrustedOrigins, isEmailDomainAllowed } from './auth.models';
+import { createSignInSnapshotRecorder } from './auth.oidc-logout';
 import { accountsTable, sessionsTable, twoFactorTable, verificationsTable } from './auth.tables';
 
 export type Auth = ReturnType<typeof getAuth>['auth'];
@@ -32,6 +33,7 @@ export function getAuth({
 
   const { trustedOrigins } = getTrustedOrigins({ config });
   const { serverBaseUrl } = getServerBaseUrl({ config });
+  const signInSnapshotRecorder = createSignInSnapshotRecorder({ config });
 
   const auth = betterAuth({
     secret,
@@ -78,7 +80,40 @@ export function getAuth({
       },
     }),
 
+    session: {
+      additionalFields: {
+        signInProviderId: { type: 'string', required: false, input: false },
+        signInIdToken: { type: 'string', required: false, input: false, returned: false },
+      },
+    },
+
     databaseHooks: {
+      account: {
+        create: {
+          before: async (account, context) => {
+            signInSnapshotRecorder.recordAccountTokens({ account, context });
+          },
+        },
+        update: {
+          before: async (account, context) => {
+            signInSnapshotRecorder.recordAccountTokens({ account, context });
+          },
+        },
+      },
+      session: {
+        create: {
+          // Records which custom provider and ID token a session came from, so sign-out ends that provider's session
+          before: async (session, context) => {
+            const snapshot = signInSnapshotRecorder.takeSessionSignInSnapshot({ context });
+
+            if (snapshot === null) {
+              return;
+            }
+
+            return { data: { ...session, ...snapshot } };
+          },
+        },
+      },
       user: {
         create: {
           before: async ({ email }) => {
@@ -138,11 +173,17 @@ export function getAuth({
       ...(config.auth.providers.customs.length > 0
         ? [
             genericOAuth({
-              config: config.auth.providers.customs.map((oauthConfig) => ({
-                ...oauthConfig,
-                disableSignUp: !config.auth.isRegistrationEnabled,
-                disableImplicitSignUp: !config.auth.isRegistrationEnabled,
-              })),
+              config: config.auth.providers.customs.map(
+                ({
+                  endSessionOnSignOut: _endSessionOnSignOut,
+                  backchannelLogout: _backchannelLogout,
+                  ...oauthConfig
+                }) => ({
+                  ...oauthConfig,
+                  disableSignUp: !config.auth.isRegistrationEnabled,
+                  disableImplicitSignUp: !config.auth.isRegistrationEnabled,
+                }),
+              ),
             }),
           ]
         : []),

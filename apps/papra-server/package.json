@@ -79,6 +79,7 @@
     "file-type": "^21.3.0",
     "filenamify": "^7.0.1",
     "hono": "^4.12.18",
+    "jose": "^6.2.3",
     "mime-types": "^3.0.1",
     "nanoid": "^5.1.5",
     "node-cron": "^3.0.3",
