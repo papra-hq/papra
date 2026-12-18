@@ -1,5 +1,11 @@
 # @papra/mobile
 
+## 1.1.1
+
+### Patch Changes
+
+- [#1597](https://github.com/papra-hq/papra/pull/1597) [`a920154`](https://github.com/papra-hq/papra/commit/a9201548c27cb27303a76326058718e3f574c35b) Thanks [@milefil](https://github.com/milefil)! - Add Italian (it) language support
+
 ## 1.1.0
 
 ### Minor Changes
