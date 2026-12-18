@@ -230,6 +230,44 @@ describe('organizations repository', () => {
     });
   });
 
+  describe('deleteOrganizationInvitation', () => {
+    test('deletes only the specified invitation', async () => {
+      const { db } = await createInMemoryDatabase({
+        users: [{ id: 'user_1', email: 'user1@test.com' }],
+        organizations: [{ id: 'org_1', name: 'Org 1' }],
+        organizationInvitations: [
+          {
+            id: 'invite_cancelled',
+            organizationId: 'org_1',
+            email: 'cancelled@test.com',
+            role: 'member',
+            inviterId: 'user_1',
+            status: 'cancelled',
+            expiresAt: new Date('2025-12-31'),
+          },
+          {
+            id: 'invite_pending',
+            organizationId: 'org_1',
+            email: 'pending@test.com',
+            role: 'member',
+            inviterId: 'user_1',
+            status: 'pending',
+            expiresAt: new Date('2025-12-31'),
+          },
+        ],
+      });
+
+      const organizationsRepository = createOrganizationsRepository({ db });
+
+      await organizationsRepository.deleteOrganizationInvitation({ invitationId: 'invite_cancelled' });
+
+      const remainingInvitations = await db.select().from(organizationInvitationsTable);
+
+      expect(remainingInvitations).toHaveLength(1);
+      expect(remainingInvitations[0]?.id).toBe('invite_pending');
+    });
+  });
+
   describe('softDeleteOrganization', () => {
     test('marks organization as deleted with deletedAt, deletedBy, and scheduledPurgeAt', async () => {
       const { db } = await createInMemoryDatabase({

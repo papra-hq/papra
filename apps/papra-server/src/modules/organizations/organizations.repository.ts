@@ -53,6 +53,7 @@ export function createOrganizationsRepository({ db }: { db: Database }) {
       getPendingOrganizationInvitationsForEmail,
       getOrganizationInvitationById,
       updateOrganizationInvitation,
+      deleteOrganizationInvitation,
       getPendingInvitationsCount,
       getPendingInvitationForEmailAndOrganization,
       getOrganizationMemberByEmail,
@@ -548,6 +549,10 @@ async function updateOrganizationInvitation({
   if (error) {
     throw error;
   }
+}
+
+async function deleteOrganizationInvitation({ invitationId, db }: { invitationId: string; db: Database }) {
+  await db.delete(organizationInvitationsTable).where(eq(organizationInvitationsTable.id, invitationId));
 }
 
 async function getPendingInvitationsCount({
