@@ -1,5 +1,5 @@
 # Base stage with pnpm
-FROM node:26.13.1-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS base
+FROM node:26.15.1-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS base
 RUN npm install -g pnpm@12.4.2
 
 # Build stage
