@@ -1,3 +1,13 @@
+import type { DocumentCustomProperty } from './custom-properties.types';
+
+export function indexCustomPropertyValues(
+  properties: Pick<DocumentCustomProperty, 'propertyDefinitionId' | 'value'>[] = [],
+) {
+  return new Map(
+    properties.map(({ propertyDefinitionId, value }) => [propertyDefinitionId, value]),
+  );
+}
+
 export function rawPropertyValueAsOption(
   value: unknown,
 ): { optionId: string; name: string } | null {

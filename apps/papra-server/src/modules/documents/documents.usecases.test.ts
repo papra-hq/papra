@@ -1204,6 +1204,14 @@ describe('documents usecases', () => {
       expect(enrichedDocuments[1]!.tags).to.eql([]);
     });
 
+    const noteProperty = {
+      propertyDefinitionId: 'cpd-1',
+      key: 'note',
+      name: 'Note',
+      type: 'text',
+      displayOrder: 0,
+    };
+
     test('a defined custom property with no value set appears as null', async () => {
       const { db } = await createInMemoryDatabase({
         organizations: [{ id: 'org-1', name: 'Organization 1' }],
@@ -1225,9 +1233,7 @@ describe('documents usecases', () => {
         customPropertiesRepository: createCustomPropertiesRepository({ db }),
       });
 
-      expect(enrichedDocument!.customProperties).to.eql([
-        { key: 'note', name: 'Note', type: 'text', displayOrder: 0, value: null },
-      ]);
+      expect(enrichedDocument!.customProperties).to.eql([{ ...noteProperty, value: null }]);
     });
 
     test('custom property values are attached to the correct document', async () => {
@@ -1268,11 +1274,9 @@ describe('documents usecases', () => {
       });
 
       expect(enrichedDocuments[0]!.customProperties).to.eql([
-        { key: 'note', name: 'Note', type: 'text', displayOrder: 0, value: 'important' },
+        { ...noteProperty, value: 'important' },
       ]);
-      expect(enrichedDocuments[1]!.customProperties).to.eql([
-        { key: 'note', name: 'Note', type: 'text', displayOrder: 0, value: null },
-      ]);
+      expect(enrichedDocuments[1]!.customProperties).to.eql([{ ...noteProperty, value: null }]);
     });
   });
 

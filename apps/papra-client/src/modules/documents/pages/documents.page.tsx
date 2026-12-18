@@ -5,6 +5,7 @@ import { useParams } from '@solidjs/router';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/solid-query';
 import { createEffect, createMemo, createSignal, on, Show, Suspense } from 'solid-js';
 import { CreateDocumentViewModal } from '@/modules/document-views/components/document-view-modals';
+import { getCustomPropertyDefinitionsQueryOptions } from '@/modules/custom-properties/custom-properties.queries';
 import { useI18n } from '@/modules/i18n/i18n.provider';
 import { useConfirmModal } from '@/modules/shared/confirm';
 import { createParamSynchronizedPagination } from '@/modules/shared/pagination/query-synchronized-pagination';
@@ -15,15 +16,16 @@ import { useDebounce } from '@/modules/shared/utils/timing';
 import { Button } from '@/modules/ui/components/button';
 import { createToast } from '@/modules/ui/components/sonner';
 import { TextField, TextFieldRoot } from '@/modules/ui/components/textfield';
+import { DocumentColumnsPicker } from '../components/document-columns-picker.component';
 import { DocumentUploadArea } from '../components/document-upload-area.component';
 import { DocumentsBatchTagDialog } from '../components/documents-batch-tag-dialog.component';
 import {
-  createdAtColumn,
-  documentDateColumn,
+  createDocumentColumnOptions,
   DocumentsPaginatedList,
   standardActionsColumn,
-  tagsColumn,
 } from '../components/documents-list.component';
+import { createDocumentColumnLayout } from '../document-columns.models';
+import { createDocumentColumnPreferences } from '../document-columns.preferences';
 import { batchTrashDocuments, batchUpdateDocumentTags } from '../documents-batch.services';
 import { createParamSynchronizedDocumentSorting } from '../documents-sorting';
 import { fetchOrganizationDocuments } from '../documents.services';
@@ -42,6 +44,8 @@ export const DocumentsPage: Component = () => {
   const [getRowSelection, setInternalRowSelection] = createSignal<RowSelectionState>({});
   const [getSelectAllMatchingQuery, setSelectAllMatchingQuery] = createSignal(false);
   const [getTagDialogOpen, setTagDialogOpen] = createSignal(false);
+  const [getSelectedDocumentColumnIds, setSelectedDocumentColumnIds] =
+    createDocumentColumnPreferences({ getOrganizationId: () => params.organizationId });
 
   const documentsQuery = useQuery(() => {
     const sorting = getDocumentSorting();
@@ -66,6 +70,23 @@ export const DocumentsPage: Component = () => {
       placeholderData: keepPreviousData,
     };
   });
+
+  const customPropertyDefinitionsQuery = useQuery(() =>
+    getCustomPropertyDefinitionsQueryOptions({ organizationId: params.organizationId }),
+  );
+  const getDocumentColumnOptions = createMemo(() =>
+    createDocumentColumnOptions(
+      customPropertyDefinitionsQuery.dataUpdatedAt > 0
+        ? (customPropertyDefinitionsQuery.data?.propertyDefinitions ?? [])
+        : [],
+    ),
+  );
+  const getColumnLayout = createMemo(() =>
+    createDocumentColumnLayout({
+      columns: getDocumentColumnOptions(),
+      selectedColumnIds: getSelectedDocumentColumnIds(),
+    }),
+  );
 
   const setRowSelection: Setter<RowSelectionState> = (valueOrUpdater) => {
     setSelectAllMatchingQuery(false);
@@ -242,8 +263,8 @@ export const DocumentsPage: Component = () => {
           <>
             <h2 class="text-xl font-bold mb-4">{t('documents.list.title')}</h2>
 
-            <div class="flex items-center gap-4">
-              <div class="flex items-center max-w-md flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center min-w-40 max-w-md flex-1">
                 <TextFieldRoot class="flex-1">
                   <TextField
                     type="search"
@@ -274,6 +295,15 @@ export const DocumentsPage: Component = () => {
                   </Button>
                 </Show>
               </div>
+
+              <DocumentColumnsPicker
+                layout={getColumnLayout()}
+                onSelectedColumnIdsChange={setSelectedDocumentColumnIds}
+                isLoading={customPropertyDefinitionsQuery.isPending}
+                hasError={customPropertyDefinitionsQuery.isError}
+                isRetrying={customPropertyDefinitionsQuery.isFetching}
+                onRetry={() => void customPropertyDefinitionsQuery.refetch()}
+              />
 
               <Show when={getSearchQuery().length > 0}>
                 <CreateDocumentViewModal
@@ -410,11 +440,10 @@ export const DocumentsPage: Component = () => {
               getSorting={getSorting}
               setSorting={setSorting}
               extraColumns={[
-                tagsColumn,
-                documentDateColumn,
-                createdAtColumn,
+                ...getDocumentColumnOptions().map(({ column }) => column),
                 standardActionsColumn,
               ]}
+              columnState={getColumnLayout().tableState}
             />
 
             <DocumentsBatchTagDialog

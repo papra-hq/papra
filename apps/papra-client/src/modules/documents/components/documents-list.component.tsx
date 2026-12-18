@@ -1,6 +1,11 @@
-import type { ColumnDef, RowSelectionState, SortingState } from '@tanstack/solid-table';
+import type { ColumnDef, RowSelectionState, SortingState, TableState } from '@tanstack/solid-table';
 import type { Accessor, Component, Setter } from 'solid-js';
+import type {
+  CustomPropertyDefinition,
+  CustomPropertyType,
+} from '@/modules/custom-properties/custom-properties.types';
 import type { Document } from '../documents.types';
+import type { TranslationKeys } from '@/modules/i18n/locales.types';
 import type { Pagination } from '@/modules/shared/pagination/pagination.types';
 import type { Tag } from '@/modules/tags/tags.types';
 import { formatBytes } from '@corentinth/chisels';
@@ -11,7 +16,8 @@ import {
   getCoreRowModel,
   getPaginationRowModel,
 } from '@tanstack/solid-table';
-import { For, Match, Show, Switch } from 'solid-js';
+import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import { indexCustomPropertyValues } from '@/modules/custom-properties/custom-properties.models';
 import { RelativeTime } from '@/modules/i18n/components/RelativeTime';
 import { useI18n } from '@/modules/i18n/i18n.provider';
 import { cn } from '@/modules/shared/style/cn';
@@ -38,6 +44,11 @@ import {
   getDocumentNameExtension,
   getDocumentNameWithoutExtension,
 } from '../document.models';
+import {
+  formatDocumentCustomPropertyValue,
+  getCustomColumnLabels,
+  getCustomPropertyDocumentColumnId,
+} from '../document-columns.models';
 import { DocumentManagementDropdown } from './document-management-dropdown.component';
 
 const selectionColumn: ColumnDef<Document> = {
@@ -75,57 +86,79 @@ const selectionColumn: ColumnDef<Document> = {
   enableHiding: false,
 };
 
-export const documentDateColumn: ColumnDef<Document> = {
-  header: () => {
-    const { t } = useI18n();
-    return <span class="hidden sm:block">{t('documents.list.table.headers.document-date')}</span>;
-  },
-  accessorKey: 'documentDate',
-  enableSorting: true,
-  cell: (data) => {
-    const { t } = useI18n();
-    const value = data.getValue<Date | null | undefined>();
-    return (
-      <span class="text-muted-foreground hidden sm:block">
-        <Show
-          when={value}
-          fallback={<span class="text-muted-foreground/50">{t('documents.info.no-date')}</span>}
-        >
-          {(date) => <RelativeTime date={date()} />}
-        </Show>
-      </span>
-    );
-  },
-};
+function columnHeader(labelKey: TranslationKeys, className: string) {
+  return {
+    meta: { labelKey },
+    header: () => {
+      const { t } = useI18n();
+      return <span class={className}>{t(labelKey)}</span>;
+    },
+  };
+}
 
-export const createdAtColumn: ColumnDef<Document> = {
-  header: () => {
-    const { t } = useI18n();
-    return <span class="hidden sm:block">{t('documents.list.table.headers.created')}</span>;
-  },
-  accessorKey: 'createdAt',
-  enableSorting: true,
-  cell: (data) => (
-    <RelativeTime class="text-muted-foreground hidden sm:block" date={data.getValue<Date>()} />
-  ),
-};
+function createDocumentMetadataColumns(visibilityClass: string) {
+  return {
+    documentDateColumn: {
+      ...columnHeader('documents.list.table.headers.document-date', visibilityClass),
+      accessorKey: 'documentDate',
+      enableSorting: true,
+      cell: (data) => {
+        const { t } = useI18n();
+        return (
+          <span class={cn('text-muted-foreground', visibilityClass)}>
+            <Show
+              when={data.getValue<Date | null | undefined>()}
+              fallback={<span class="text-muted-foreground/50">{t('documents.info.no-date')}</span>}
+            >
+              {(date) => <RelativeTime date={date()} />}
+            </Show>
+          </span>
+        );
+      },
+    },
+    createdAtColumn: {
+      ...columnHeader('documents.list.table.headers.created', visibilityClass),
+      accessorKey: 'createdAt',
+      enableSorting: true,
+      cell: (data) => (
+        <RelativeTime
+          class={cn('text-muted-foreground', visibilityClass)}
+          date={data.getValue<Date>()}
+        />
+      ),
+    },
+    tagsColumn: {
+      ...columnHeader('documents.list.table.headers.tags', visibilityClass),
+      accessorKey: 'tags',
+      enableSorting: false,
+      cell: (data) => (
+        <DocumentTagsList
+          tags={data.getValue<Tag[]>()}
+          tagClass="text-xs text-muted-foreground"
+          triggerClass="size-6"
+          documentId={data.row.original.id}
+          organizationId={data.row.original.organizationId}
+          asLink
+        />
+      ),
+    },
+  } satisfies Record<string, ColumnDef<Document>>;
+}
+
+export const { documentDateColumn, createdAtColumn, tagsColumn } =
+  createDocumentMetadataColumns('hidden sm:block');
+const overviewColumns = createDocumentMetadataColumns('block');
 
 export const deletedAtColumn: ColumnDef<Document> = {
-  header: () => {
-    const { t } = useI18n();
-    return <span class="hidden sm:block">{t('documents.list.table.headers.deleted')}</span>;
-  },
+  ...columnHeader('documents.list.table.headers.deleted', 'hidden sm:block'),
   accessorKey: 'deletedAt',
   cell: (data) => (
     <RelativeTime class="text-muted-foreground hidden sm:block" date={data.getValue<Date>()} />
   ),
 };
 
-export const standardActionsColumn: ColumnDef<Document> = {
-  header: () => {
-    const { t } = useI18n();
-    return <span class="block text-right">{t('documents.list.table.headers.actions')}</span>;
-  },
+export const standardActionsColumn = {
+  ...columnHeader('documents.list.table.headers.actions', 'block text-right'),
   id: 'actions',
   enableSorting: false,
   cell: (data) => (
@@ -133,26 +166,116 @@ export const standardActionsColumn: ColumnDef<Document> = {
       <DocumentManagementDropdown document={data.row.original} />
     </div>
   ),
+} satisfies ColumnDef<Document>;
+
+type DocumentColumnOption = {
+  id: string;
+  label: string;
+  column: ColumnDef<Document>;
 };
 
-export const tagsColumn: ColumnDef<Document> = {
-  header: () => {
-    const { t } = useI18n();
-    return <span class="hidden sm:block">{t('documents.list.table.headers.tags')}</span>;
-  },
-  accessorKey: 'tags',
-  enableSorting: false,
-  cell: (data) => (
-    <DocumentTagsList
-      tags={data.getValue<Tag[]>()}
-      tagClass="text-xs text-muted-foreground"
-      triggerClass="size-6"
-      documentId={data.row.original.id}
-      organizationId={data.row.original.organizationId}
-      asLink
-    />
-  ),
+const DocumentCustomPropertyValue: Component<{
+  type: CustomPropertyType;
+  value: unknown;
+}> = (props) => {
+  const { formatDate, t } = useI18n();
+  const displayValue = () =>
+    formatDocumentCustomPropertyValue({
+      type: props.type,
+      value: props.value,
+      formatDate,
+      booleanLabels: {
+        true: t('documents.list.columns.boolean.true'),
+        false: t('documents.list.columns.boolean.false'),
+      },
+    });
+
+  return (
+    <Show
+      when={displayValue()}
+      keyed
+      fallback={
+        <>
+          <span aria-hidden="true" class="text-muted-foreground/50">
+            -
+          </span>
+          <span class="sr-only">{t('documents.custom-properties.no-value')}</span>
+        </>
+      }
+    >
+      {(value) => (
+        <span class="block max-w-48 truncate text-muted-foreground" title={value}>
+          {value}
+        </span>
+      )}
+    </Show>
+  );
 };
+
+const fileNameLabelKey = 'documents.list.table.headers.file-name';
+
+export function createDocumentColumnOptions(
+  propertyDefinitions: CustomPropertyDefinition[],
+): DocumentColumnOption[] {
+  const { t } = useI18n();
+  const builtIn = [
+    overviewColumns.tagsColumn,
+    overviewColumns.documentDateColumn,
+    overviewColumns.createdAtColumn,
+  ].map((column) => ({
+    id: column.accessorKey,
+    label: t(column.meta.labelKey),
+    column,
+  }));
+  const labels = getCustomColumnLabels({
+    builtInLabels: [
+      t(fileNameLabelKey),
+      ...builtIn.map(({ label }) => label),
+      t(standardActionsColumn.meta.labelKey),
+    ],
+    names: propertyDefinitions.map(({ name }) => name),
+    formatCustom: (name) => t('documents.list.columns.custom', { name }),
+  });
+
+  // Share one lazy index across visible property cells for each result row.
+  const valuesByRow = new WeakMap<Document, Map<string, unknown>>();
+
+  const custom = propertyDefinitions
+    .toSorted((a, b) => a.displayOrder - b.displayOrder)
+    .map<DocumentColumnOption>((definition) => {
+      const id = getCustomPropertyDocumentColumnId({
+        propertyDefinitionId: definition.id,
+      });
+      const label = labels.get(definition.name) ?? definition.name;
+
+      return {
+        id,
+        label,
+        column: {
+          id,
+          accessorFn: (document) => {
+            let values = valuesByRow.get(document);
+            if (!values) {
+              values = indexCustomPropertyValues(document.customProperties);
+              valuesByRow.set(document, values);
+            }
+            return values.get(definition.id);
+          },
+          header: () => (
+            <span class="block max-w-48 truncate" title={label}>
+              {label}
+            </span>
+          ),
+          enableSorting: false,
+          cell: (data) => (
+            <DocumentCustomPropertyValue type={definition.type} value={data.getValue()} />
+          ),
+        },
+      };
+    });
+
+  return [...builtIn, ...custom];
+}
 
 export const DocumentsPaginatedList: Component<{
   documents: Document[];
@@ -160,6 +283,7 @@ export const DocumentsPaginatedList: Component<{
   getPagination?: Accessor<Pagination>;
   setPagination?: Setter<Pagination>;
   extraColumns?: ColumnDef<Document>[];
+  columnState?: Pick<TableState, 'columnOrder' | 'columnVisibility'>;
   showPagination?: boolean;
   enableBatchSelection?: boolean;
   getRowSelection?: Accessor<RowSelectionState>;
@@ -168,52 +292,55 @@ export const DocumentsPaginatedList: Component<{
   setSorting?: Setter<SortingState>;
 }> = (props) => {
   const { t } = useI18n();
+  const getColumns = createMemo<ColumnDef<Document>[]>(() => [
+    ...(props.enableBatchSelection ? [selectionColumn] : []),
+    {
+      header: () => t(fileNameLabelKey),
+      id: 'name',
+      accessorFn: (row) => row.name,
+      enableSorting: true,
+      cell: (data) => (
+        <div class="overflow-hidden flex gap-4 items-center max-w-500px">
+          <div class="bg-muted flex items-center justify-center p-2 rounded-lg">
+            <div
+              class={cn(getDocumentIcon({ document: data.row.original }), 'size-6 text-primary')}
+            />
+          </div>
+
+          <div class="flex-1 flex flex-col gap-1 truncate">
+            <A
+              href={`/organizations/${data.row.original.organizationId}/documents/${data.row.original.id}`}
+              class="font-bold truncate block hover:underline"
+              title={data.row.original.name}
+            >
+              {getDocumentNameWithoutExtension({
+                name: data.row.original.name,
+              })}
+            </A>
+
+            <div class="text-xs text-muted-foreground lh-tight">
+              {[
+                formatBytes({ bytes: data.row.original.originalSize, base: 1000 }),
+                getDocumentNameExtension({ name: data.row.original.name }),
+              ]
+                .filter(Boolean)
+                .join(' - ')}{' '}
+              - <RelativeTime date={data.row.original.createdAt} />
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    ...(props.extraColumns ?? []),
+  ]);
   const table = createSolidTable({
     get data() {
       return props.documents ?? [];
     },
     getRowId: (row) => row.id,
-    columns: [
-      ...(props.enableBatchSelection ? [selectionColumn] : []),
-      {
-        header: () => t('documents.list.table.headers.file-name'),
-        id: 'name',
-        accessorFn: (row) => row.name,
-        enableSorting: true,
-        cell: (data) => (
-          <div class="overflow-hidden flex gap-4 items-center max-w-500px">
-            <div class="bg-muted flex items-center justify-center p-2 rounded-lg">
-              <div
-                class={cn(getDocumentIcon({ document: data.row.original }), 'size-6 text-primary')}
-              />
-            </div>
-
-            <div class="flex-1 flex flex-col gap-1 truncate">
-              <A
-                href={`/organizations/${data.row.original.organizationId}/documents/${data.row.original.id}`}
-                class="font-bold truncate block hover:underline"
-                title={data.row.original.name}
-              >
-                {getDocumentNameWithoutExtension({
-                  name: data.row.original.name,
-                })}
-              </A>
-
-              <div class="text-xs text-muted-foreground lh-tight">
-                {[
-                  formatBytes({ bytes: data.row.original.originalSize, base: 1000 }),
-                  getDocumentNameExtension({ name: data.row.original.name }),
-                ]
-                  .filter(Boolean)
-                  .join(' - ')}{' '}
-                - <RelativeTime date={data.row.original.createdAt} />
-              </div>
-            </div>
-          </div>
-        ),
-      },
-      ...(props.extraColumns ?? []),
-    ],
+    get columns() {
+      return getColumns();
+    },
     get rowCount() {
       return props.documentsCount;
     },
@@ -225,6 +352,12 @@ export const DocumentsPaginatedList: Component<{
     enableRowSelection: props.enableBatchSelection ?? false,
     enableSorting: Boolean(props.setSorting),
     state: {
+      get columnOrder() {
+        return props.columnState?.columnOrder;
+      },
+      get columnVisibility() {
+        return props.columnState?.columnVisibility;
+      },
       get pagination() {
         return props.getPagination?.();
       },

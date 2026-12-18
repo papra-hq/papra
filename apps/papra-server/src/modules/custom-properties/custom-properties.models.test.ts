@@ -8,41 +8,41 @@ const baseValue = { userId: null, relatedDocumentId: null } as const;
 const baseRow = { relatedUser: null, relatedDocument: null } as const;
 
 describe('custom-properties models', () => {
+  const nameRow = {
+    ...baseRow,
+    definition: { id: 'cpd_a', name: 'Name', key: 'name', type: 'text' },
+    option: null,
+    value: {
+      ...baseValue,
+      id: 'v1',
+      propertyDefinitionId: 'cpd_a',
+      textValue: 'hello',
+      numberValue: null,
+      dateValue: null,
+      booleanValue: null,
+      selectOptionId: null,
+    },
+  };
+  const amountRow = {
+    ...baseRow,
+    definition: { id: 'cpd_b', name: 'Amount', key: 'amount', type: 'number' },
+    option: null,
+    value: {
+      ...baseValue,
+      id: 'v2',
+      propertyDefinitionId: 'cpd_b',
+      textValue: null,
+      numberValue: 42,
+      dateValue: null,
+      booleanValue: null,
+      selectOptionId: null,
+    },
+  };
+
   describe('aggregateDocumentCustomPropertyValues', () => {
     test('aggregates scalar property values', () => {
       const result = aggregateDocumentCustomPropertyValues({
-        rawValues: [
-          {
-            value: {
-              id: 'v1',
-              propertyDefinitionId: 'cpd_a',
-              textValue: 'hello',
-              numberValue: null,
-              dateValue: null,
-              booleanValue: null,
-              selectOptionId: null,
-              ...baseValue,
-            },
-            definition: { id: 'cpd_a', name: 'Name', key: 'name', type: 'text' },
-            option: null,
-            ...baseRow,
-          },
-          {
-            value: {
-              id: 'v2',
-              propertyDefinitionId: 'cpd_b',
-              textValue: null,
-              numberValue: 42,
-              dateValue: null,
-              booleanValue: null,
-              selectOptionId: null,
-              ...baseValue,
-            },
-            definition: { id: 'cpd_b', name: 'Amount', key: 'amount', type: 'number' },
-            option: null,
-            ...baseRow,
-          },
-        ],
+        rawValues: [nameRow, amountRow],
       });
 
       expect(result).to.eql([
@@ -139,96 +139,62 @@ describe('custom-properties models', () => {
   });
 
   describe('buildCustomPropertiesArray', () => {
-    const def = (key: string, name: string, type: string, displayOrder: number) => ({
-      key,
-      name,
-      type,
-      displayOrder,
+    test.each([
+      { scenario: 'all values', rawValues: [nameRow, amountRow], name: 'hello', amount: 42 },
+      { scenario: 'one missing value', rawValues: [nameRow], name: 'hello', amount: null },
+      { scenario: 'no values', rawValues: [], name: null, amount: null },
+    ])('returns every definition with $scenario', ({ rawValues, name, amount }) => {
+      const result = buildCustomPropertiesArray({
+        propertyDefinitions: [
+          { ...nameRow.definition, displayOrder: 0 },
+          { ...amountRow.definition, displayOrder: 1 },
+        ],
+        rawValues,
+      });
+
+      expect(result).to.eql([
+        {
+          propertyDefinitionId: 'cpd_a',
+          key: 'name',
+          name: 'Name',
+          type: 'text',
+          displayOrder: 0,
+          value: name,
+        },
+        {
+          propertyDefinitionId: 'cpd_b',
+          key: 'amount',
+          name: 'Amount',
+          type: 'number',
+          displayOrder: 1,
+          value: amount,
+        },
+      ]);
     });
 
-    test('returns an array with definition info and values', () => {
+    test('joins values by definition ID even if names and keys have changed', () => {
       const result = buildCustomPropertiesArray({
-        propertyDefinitions: [def('name', 'Name', 'text', 0), def('amount', 'Amount', 'number', 1)],
+        propertyDefinitions: [
+          { id: 'cpd_a', key: 'reference', name: 'Reference', type: 'text', displayOrder: 0 },
+        ],
         rawValues: [
           {
-            value: {
-              id: 'v1',
-              propertyDefinitionId: 'cpd_a',
-              textValue: 'hello',
-              numberValue: null,
-              dateValue: null,
-              booleanValue: null,
-              selectOptionId: null,
-              ...baseValue,
-            },
-            definition: { id: 'cpd_a', name: 'Name', key: 'name', type: 'text' },
-            option: null,
-            ...baseRow,
-          },
-          {
-            value: {
-              id: 'v2',
-              propertyDefinitionId: 'cpd_b',
-              textValue: null,
-              numberValue: 42,
-              dateValue: null,
-              booleanValue: null,
-              selectOptionId: null,
-              ...baseValue,
-            },
-            definition: { id: 'cpd_b', name: 'Amount', key: 'amount', type: 'number' },
-            option: null,
-            ...baseRow,
+            ...nameRow,
+            value: { ...nameRow.value, textValue: 'INV-001' },
+            definition: { id: 'cpd_a', name: 'Invoice Number', key: 'invoicenumber', type: 'text' },
           },
         ],
       });
 
       expect(result).to.eql([
-        { key: 'name', name: 'Name', type: 'text', displayOrder: 0, value: 'hello' },
-        { key: 'amount', name: 'Amount', type: 'number', displayOrder: 1, value: 42 },
-      ]);
-    });
-
-    test('includes null value for definitions with no value set', () => {
-      const result = buildCustomPropertiesArray({
-        propertyDefinitions: [def('name', 'Name', 'text', 0), def('amount', 'Amount', 'number', 1)],
-        rawValues: [
-          {
-            value: {
-              id: 'v1',
-              propertyDefinitionId: 'cpd_a',
-              textValue: 'hello',
-              numberValue: null,
-              dateValue: null,
-              booleanValue: null,
-              selectOptionId: null,
-              ...baseValue,
-            },
-            definition: { id: 'cpd_a', name: 'Name', key: 'name', type: 'text' },
-            option: null,
-            ...baseRow,
-          },
-        ],
-      });
-
-      expect(result).to.eql([
-        { key: 'name', name: 'Name', type: 'text', displayOrder: 0, value: 'hello' },
-        { key: 'amount', name: 'Amount', type: 'number', displayOrder: 1, value: null },
-      ]);
-    });
-
-    test('returns all nulls when no values are set', () => {
-      expect(
-        buildCustomPropertiesArray({
-          propertyDefinitions: [
-            def('name', 'Name', 'text', 0),
-            def('amount', 'Amount', 'number', 1),
-          ],
-          rawValues: [],
-        }),
-      ).to.eql([
-        { key: 'name', name: 'Name', type: 'text', displayOrder: 0, value: null },
-        { key: 'amount', name: 'Amount', type: 'number', displayOrder: 1, value: null },
+        {
+          propertyDefinitionId: 'cpd_a',
+          key: 'reference',
+          name: 'Reference',
+          type: 'text',
+          displayOrder: 0,
+          value: 'INV-001',
+        },
       ]);
     });
 
