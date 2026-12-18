@@ -8,14 +8,11 @@ Papra supports advanced search queries with **filters**, **logical operators**, 
 
 ## Basic full text search
 
-A simple search query like `foobar` will search across both document names and content:
+A simple search query like `foobar` will search across document names, content and notes:
 
 ```yaml
-# Search documents where name or content contains
+# Search documents where name, content or notes contains
 foobar
-
-# This is equivalent to
-name:foobar OR content:foobar
 ```
 
 Full text search can be combined with filters for more precise results.

@@ -1180,6 +1180,65 @@ describe('database-fts5 repository', () => {
       expect(resultsWithNewKeyword.documents[0]?.id).to.equal('doc_1');
     });
 
+    test('document notes are searchable, both when indexed and after being updated', async () => {
+      const { db } = await createInMemoryDatabase({
+        organizations: [{ id: 'org_1', name: 'Organization 1' }],
+        documents: [
+          {
+            id: 'doc_1',
+            organizationId: 'org_1',
+            name: 'Invoice',
+            originalName: 'invoice.pdf',
+            content: 'lorem ipsum',
+            notes: 'paid by bank transfer',
+            originalStorageKey: '',
+            mimeType: 'application/pdf',
+            originalSha256Hash: 'hash1',
+          },
+        ],
+      });
+
+      const documentsSearchRepository = createDocumentSearchRepository({ db });
+
+      const search = async (searchQuery: string) => {
+        const { documents } = await documentsSearchRepository.searchOrganizationDocuments({
+          organizationId: 'org_1',
+          searchQuery,
+          pageIndex: 0,
+          pageSize: 10,
+        });
+
+        return documents.map(({ id }) => id);
+      };
+
+      await documentsSearchRepository.indexDocuments({
+        documents: [
+          {
+            id: 'doc_1',
+            name: 'Invoice',
+            content: 'lorem ipsum',
+            notes: 'paid by bank transfer',
+            isDeleted: false,
+            organizationId: 'org_1',
+          },
+        ],
+      });
+
+      expect(await search('transfer')).to.eql(['doc_1']);
+      expect(await search('"bank transfer"')).to.eql(['doc_1']);
+
+      await documentsSearchRepository.updateDocuments({
+        updates: [{ documentId: 'doc_1', document: { notes: 'reimbursed by the client' } }],
+      });
+
+      expect(await search('transfer')).to.eql([]);
+      expect(await search('reimbursed')).to.eql(['doc_1']);
+
+      // Filters on name and content do not match the notes
+      expect(await search('content:reimbursed')).to.eql([]);
+      expect(await search('name:reimbursed')).to.eql([]);
+    });
+
     test('applies heterogeneous per-row patches in a single call', async () => {
       const documents = [
         {
