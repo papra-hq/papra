@@ -64,7 +64,7 @@ export const UsageWarningCard: Component<{ organizationId: string }> = (props) =
       <div class="bg-destructive/10 border-b border-b-destructive text-red-500 px-6 py-3 flex items-center gap-4 ">
         <div class="max-w-5xl mx-auto flex sm:items-center gap-2 flex-col sm:flex-row">
           <span class="text-sm">
-            <span class="i-tabler-alert-triangle size-5 inline-block mb--1 mr-2" />
+            <span class="i-tabler-alert-triangle size-5 inline-block mb--1 me-2" />
             {t('subscriptions.usage-warning.message', {
               percent: getStorageSizeUsedPercent().toFixed(2),
             })}
@@ -82,7 +82,7 @@ export const UsageWarningCard: Component<{ organizationId: string }> = (props) =
         <Button
           variant="ghost"
           size="icon"
-          class="ml-auto op-50 hover:op-100 transition flex-shrink-0 hidden sm:flex"
+          class="ms-auto op-50 hover:op-100 transition flex-shrink-0 hidden sm:flex"
           onClick={() => setDismissedDate(Date.now())}
         >
           <span class="i-tabler-x size-5" />

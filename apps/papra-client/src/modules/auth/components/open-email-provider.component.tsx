@@ -268,7 +268,7 @@ export const OpenEmailProvider: Component<{ email?: string } & ComponentProps<ty
       class={cn('w-full', local.class)}
       {...rest}
     >
-      <div class="i-tabler-external-link mr-2 size-4" />
+      <div class="i-tabler-external-link me-2 size-4" />
       {t('auth.email-provider.open', { provider: provider.name })}
     </Button>
   );

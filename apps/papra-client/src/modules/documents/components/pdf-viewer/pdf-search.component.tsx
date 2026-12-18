@@ -49,7 +49,7 @@ export const PdfSearch: Component<{
       role="search"
       aria-label={t('documents.pdf-viewer.search.label')}
       class={cn(
-        'absolute top-2 right-2 z-20 w-96 rounded-lg border bg-popover text-popover-foreground p-2 shadow-md',
+        'absolute top-2 end-2 z-20 w-96 rounded-lg border bg-popover text-popover-foreground p-2 shadow-md',
         {
           hidden: !props.isOpen(),
         },

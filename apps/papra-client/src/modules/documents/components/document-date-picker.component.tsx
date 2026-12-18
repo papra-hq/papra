@@ -47,7 +47,7 @@ export function DocumentDatePicker(props: { document: Document; organizationId: 
       <PopoverTrigger
         as={Button}
         variant="ghost"
-        class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-left"
+        class="flex items-center gap-2 group bg-transparent! p-0 h-auto text-start"
         disabled={updateDateMutation.isPending}
       >
         <Show
@@ -72,7 +72,7 @@ export function DocumentDatePicker(props: { document: Document; organizationId: 
                 <CalendarGrid />
               </div>
 
-              <div class="flex flex-col gap-1 min-w-32 ml-2 border-l pl-2">
+              <div class="flex flex-col gap-1 min-w-32 ms-2 border-s ps-2">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -80,7 +80,7 @@ export function DocumentDatePicker(props: { document: Document; organizationId: 
                   onClick={() => handleDateChange(new Date())}
                   disabled={updateDateMutation.isPending}
                 >
-                  <div class="i-tabler-calendar-event size-4 mr-2 text-muted-foreground" />
+                  <div class="i-tabler-calendar-event size-4 me-2 text-muted-foreground" />
                   {t('documents.info.today')}
                 </Button>
                 <Button
@@ -90,7 +90,7 @@ export function DocumentDatePicker(props: { document: Document; organizationId: 
                   onClick={() => handleDateChange(null)}
                   disabled={updateDateMutation.isPending}
                 >
-                  <div class="i-tabler-calendar-off size-4 mr-2 text-muted-foreground" />
+                  <div class="i-tabler-calendar-off size-4 me-2 text-muted-foreground" />
                   {t('documents.info.no-date')}
                 </Button>
               </div>

@@ -150,7 +150,7 @@ const MemberList: Component = () => {
                     data.row.original.role === ORGANIZATION_ROLES.OWNER || !getIsAtLeastAdmin()
                   }
                 >
-                  <div class="i-tabler-user-x size-4 mr-2" />
+                  <div class="i-tabler-user-x size-4 me-2" />
                   {t('organizations.members.remove-from-organization')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -265,7 +265,7 @@ export const MembersPage: Component = () => {
             <Tooltip>
               <TooltipTrigger>
                 <Button disabled>
-                  <div class="i-tabler-plus size-4 mr-2" />
+                  <div class="i-tabler-plus size-4 me-2" />
                   {t('organizations.members.invite-member')}
                 </Button>
               </TooltipTrigger>
@@ -281,12 +281,12 @@ export const MembersPage: Component = () => {
               href={`/organizations/${params.organizationId}/invitations`}
               variant="outline"
             >
-              <div class="i-tabler-mail size-4 mr-2" />
+              <div class="i-tabler-mail size-4 me-2" />
               {t('organizations.invitations.title')}
             </Button>
 
             <Button as={A} href={`/organizations/${params.organizationId}/invite`}>
-              <div class="i-tabler-plus size-4 mr-2" />
+              <div class="i-tabler-plus size-4 me-2" />
               {t('organizations.members.invite-member')}
             </Button>
           </div>

@@ -57,7 +57,7 @@ export function TabsContent<T extends ValidComponent = 'div'>(
   return (
     <TabsPrimitive.Content
       class={cn(
-        'data-[orientation=vertical]:ml-2 data-[orientation=horizontal]:mt-2 transition-shadow duration-200 focus-visible:(ring-offset-background outline-none ring-1.5 ring-ring ring-offset-2)',
+        'data-[orientation=vertical]:ms-2 data-[orientation=horizontal]:mt-2 transition-shadow duration-200 focus-visible:(ring-offset-background outline-none ring-1.5 ring-ring ring-offset-2)',
         local.class,
       )}
       {...rest}
@@ -89,9 +89,9 @@ const tabsIndicatorVariants = cva('absolute transition-all duration-200 outline-
   variants: {
     variant: {
       block:
-        'data-[orientation=horizontal]:(bottom-1 left-0 h-[calc(100%-0.5rem)]) data-[orientation=vertical]:(right-1 top-0 w-[calc(100%-0.5rem)]) bg-background shadow rounded-md peer-focus-visible:(ring-1.5 ring-ring ring-offset-2 ring-offset-background outline-none)',
+        'data-[orientation=horizontal]:(bottom-1 start-0 h-[calc(100%-0.5rem)]) data-[orientation=vertical]:(end-1 top-0 w-[calc(100%-0.5rem)]) bg-background shadow rounded-md peer-focus-visible:(ring-1.5 ring-ring ring-offset-2 ring-offset-background outline-none)',
       underline:
-        'data-[orientation=horizontal]:(-bottom-[1px] left-0 h-2px) data-[orientation=vertical]:(-right-[1px] top-0 w-2px) bg-primary',
+        'data-[orientation=horizontal]:(-bottom-[1px] start-0 h-2px) data-[orientation=vertical]:(-end-[1px] top-0 w-2px) bg-primary',
     },
   },
   defaultVariants: {

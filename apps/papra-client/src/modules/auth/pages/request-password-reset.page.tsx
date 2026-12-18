@@ -124,7 +124,7 @@ export const RequestPasswordResetPage: Component = () => {
             class="w-full"
             variant={getHasPasswordResetBeenRequested() ? 'default' : 'ghost'}
           >
-            <div class="i-tabler-arrow-left mr-2 size-4" />
+            <div class="i-tabler-arrow-left me-2 size-4 rtl:-scale-x-100" />
             {t('auth.request-password-reset.back-to-login')}
           </Button>
         </div>

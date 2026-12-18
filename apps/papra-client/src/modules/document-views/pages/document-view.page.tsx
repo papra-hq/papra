@@ -134,7 +134,7 @@ export const DocumentViewPage: Component = () => {
                         class="cursor-pointer"
                         onClick={() => setIsUpdateOpen(true)}
                       >
-                        <div class="i-tabler-edit size-4 mr-2" />
+                        <div class="i-tabler-edit size-4 me-2" />
                         <span>{t('document-views.update')}</span>
                       </DropdownMenuItem>
 
@@ -142,7 +142,7 @@ export const DocumentViewPage: Component = () => {
                         class="cursor-pointer text-red"
                         onClick={deleteDocumentViewConfirm}
                       >
-                        <div class="i-tabler-trash size-4 mr-2" />
+                        <div class="i-tabler-trash size-4 me-2" />
                         <span>{t('document-views.delete')}</span>
                       </DropdownMenuItem>
                     </DropdownMenuContent>

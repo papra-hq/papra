@@ -1,11 +1,13 @@
 import type { Component } from 'solid-js';
 import { createSignal } from 'solid-js';
+import { useI18n } from '@/modules/i18n/i18n.provider';
 import { cn } from '@/modules/shared/style/cn';
 import { Button } from '@/modules/ui/components/button';
 import { useDocumentUpload } from './document-import-status.component';
 
 export const DocumentUploadArea: Component = () => {
   const [isDragging, setIsDragging] = createSignal(false);
+  const { t } = useI18n();
 
   const { promptImport, uploadDocuments } = useDocumentUpload();
 
@@ -40,11 +42,15 @@ export const DocumentUploadArea: Component = () => {
       onDrop={handleDrop}
     >
       <div class="i-tabler-cloud-upload size-12 mb-4" />
-      <p>{isDragging() ? 'Drop files to upload' : 'Drag and drop files here to upload'}</p>
+      <p>
+        {isDragging()
+          ? t('documents.upload-area.drop-to-upload')
+          : t('documents.upload-area.drag-and-drop')}
+      </p>
 
       <Button class="mt-4" variant="outline" onClick={promptImport}>
-        <div class="i-tabler-upload mr-2" />
-        Select files
+        <div class="i-tabler-upload me-2" />
+        {t('documents.upload-area.select-files')}
       </Button>
     </div>
   );

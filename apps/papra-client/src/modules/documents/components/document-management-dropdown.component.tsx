@@ -58,14 +58,14 @@ export const DocumentManagementDropdown: Component<{ document: Document }> = (pr
           as={A}
           href={`/organizations/${props.document.organizationId}/documents/${props.document.id}`}
         >
-          <div class="i-tabler-info-circle size-4 mr-2" />
+          <div class="i-tabler-info-circle size-4 me-2" />
           <span>{t('documents.management.details')}</span>
         </DropdownMenuItem>
 
         <Show when={getOpenWithApps().length > 0}>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger class="cursor-pointer">
-              <div class="i-tabler-app-window size-4 mr-2" />
+              <div class="i-tabler-app-window size-4 me-2" />
               <span>{t('documents.open-with.label')}</span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
@@ -83,7 +83,7 @@ export const DocumentManagementDropdown: Component<{ document: Document }> = (pr
             })
           }
         >
-          <div class="i-tabler-download size-4 mr-2" />
+          <div class="i-tabler-download size-4 me-2" />
           <span>{t('documents.actions.download.title')}</span>
         </DropdownMenuItem>
 
@@ -97,7 +97,7 @@ export const DocumentManagementDropdown: Component<{ document: Document }> = (pr
             })
           }
         >
-          <div class="i-tabler-share size-4 mr-2" />
+          <div class="i-tabler-share size-4 me-2" />
           <span>{t('document-share-links.share-action')}</span>
         </DropdownMenuItem>
 
@@ -111,7 +111,7 @@ export const DocumentManagementDropdown: Component<{ document: Document }> = (pr
             })
           }
         >
-          <div class="i-tabler-pencil size-4 mr-2" />
+          <div class="i-tabler-pencil size-4 me-2" />
           <span>{t('documents.management.rename')}</span>
         </DropdownMenuItem>
 
@@ -121,13 +121,13 @@ export const DocumentManagementDropdown: Component<{ document: Document }> = (pr
             disabled={getIsReprocessing()}
             onClick={async () => reprocess({ document: props.document })}
           >
-            <div class="i-tabler-refresh size-4 mr-2" />
+            <div class="i-tabler-refresh size-4 me-2" />
             <span>{t('documents.reprocess.action')}</span>
           </DropdownMenuItem>
         </Show>
 
         <DropdownMenuItem class="cursor-pointer text-red" onClick={async () => deleteDoc()}>
-          <div class="i-tabler-trash size-4 mr-2" />
+          <div class="i-tabler-trash size-4 me-2" />
           <span>{t('documents.management.delete')}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

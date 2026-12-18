@@ -35,7 +35,7 @@ const AdminLayout: ParentComponent = (props) => {
   const sidenav = () => (
     <SideNav
       header={() => (
-        <A href="/admin" class="flex items-center gap-2 pl-6 h-14 w-260px">
+        <A href="/admin" class="flex items-center gap-2 ps-6 h-14 w-260px">
           <div class="i-tabler-layout-dashboard text-primary size-7" />
           <div class="font-medium text-base">{t('admin.layout.header')}</div>
         </A>
@@ -57,7 +57,7 @@ const AdminLayout: ParentComponent = (props) => {
         <header class="h-14 flex items-center px-4 justify-between">
           <Sheet>
             <SheetTrigger>
-              <Button variant="ghost" size="icon" class="md:hidden mr-2">
+              <Button variant="ghost" size="icon" class="md:hidden me-2">
                 <div class="i-tabler-menu-2 size-6" />
               </Button>
             </SheetTrigger>
@@ -71,7 +71,7 @@ const AdminLayout: ParentComponent = (props) => {
           </Button>
         </header>
 
-        <div class="flex-1 min-h-0 overflow-auto md:rounded-tl-lg md:border-l border-t bg-background">
+        <div class="flex-1 min-h-0 overflow-auto md:rounded-ss-lg md:border-s border-t bg-background">
           {props.children}
         </div>
       </div>

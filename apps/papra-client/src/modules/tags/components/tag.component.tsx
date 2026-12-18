@@ -32,7 +32,7 @@ export const Tag: Component<TagProps & ComponentProps<'span'>> = (props) => {
       })}
     >
       <span class="size-1.5 rounded-full" style={{ 'background-color': props.color }} />
-      {props.name}
+      <bdi>{props.name}</bdi>
       {props.closable && (
         <div class="i-tabler-x text-muted-foreground group-hover:text-foreground transition" />
       )}
@@ -69,7 +69,7 @@ export const TagLink: Component<
       {...rest}
     >
       <span class="size-1.5 rounded-full" style={{ 'background-color': props.color }} />
-      {props.name}
+      <bdi>{props.name}</bdi>
     </A>
   );
 };

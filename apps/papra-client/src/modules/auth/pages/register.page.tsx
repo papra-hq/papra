@@ -190,7 +190,7 @@ export const RegisterPage: Component = () => {
               <EmailRegisterForm />
             ) : (
               <Button onClick={() => setShowEmailRegister(true)} class="w-full">
-                <div class="i-tabler-mail mr-2 size-4.5" />
+                <div class="i-tabler-mail me-2 size-4.5" />
                 {t('auth.register.register-with-email')}
               </Button>
             )}

@@ -13,11 +13,13 @@ export const AttachmentsPanel: Component<AttachmentsPanelProps> = (props) => {
         {({ filename, content }) => (
           <button
             type="button"
-            class="w-full box-border rounded-sm text-left p-2 hover:bg-accent hover:text-accent-foreground text-foreground transition-colors flex items-center gap-2"
+            class="w-full box-border rounded-sm text-start p-2 hover:bg-accent hover:text-accent-foreground text-foreground transition-colors flex items-center gap-2"
             onClick={() => props.store.pdfSlick?.openOrDownloadData(content, filename)}
           >
             <div class="i-tabler-file-download size-4 shrink-0 text-muted-foreground" />
-            <span class="truncate">{filename}</span>
+            <span class="truncate">
+              <bdi>{filename}</bdi>
+            </span>
           </button>
         )}
       </For>

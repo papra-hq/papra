@@ -118,7 +118,7 @@ const PlanCard: Component<PlanCardProps> = (props) => {
         </div>
 
         {getIsReductionActive() && props.annualPrice > 0 && (
-          <span class="text-lg text-muted-foreground relative after:(content-[''] absolute left--5px right--5px top-1/2 h-2px bg-muted-foreground/40 rounded-full -rotate-12 origin-center)">{`$${props.billingInterval === 'annual' ? props.annualPrice / 12 : props.monthlyPrice}`}</span>
+          <span class="text-lg text-muted-foreground relative after:(content-[''] absolute start--5px end--5px top-1/2 h-2px bg-muted-foreground/40 rounded-full -rotate-12 origin-center)">{`$${props.billingInterval === 'annual' ? props.annualPrice / 12 : props.monthlyPrice}`}</span>
         )}
         <div class="flex items-baseline gap-1">
           <span class="text-4xl font-semibold">{`$${getMonthlyPrice()}`}</span>
@@ -169,7 +169,7 @@ const PlanCard: Component<PlanCardProps> = (props) => {
 
             <Button onClick={upgrade} class="w-full" autofocus isLoading={getIsUpgradeLoading()}>
               {t('subscriptions.upgrade-dialog.upgrade-now')}
-              <div class="i-tabler-arrow-right size-5 ml-2" />
+              <div class="i-tabler-arrow-right size-5 ms-2 rtl:-scale-x-100" />
             </Button>
           </>
         )}

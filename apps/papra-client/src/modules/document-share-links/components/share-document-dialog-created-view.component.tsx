@@ -27,7 +27,7 @@ export const ShareDocumentDialogCreatedView: Component<{
         <span class="flex-1 truncate text-sm font-mono min-w-0">{props.url}</span>
         <Button type="button" variant="outline" size="sm" onClick={() => copy({ text: props.url })}>
           <div
-            class="size-4 mr-2"
+            class="size-4 me-2"
             classList={{
               'i-tabler-check text-green': getIsJustCopied(),
               'i-tabler-copy': !getIsJustCopied(),

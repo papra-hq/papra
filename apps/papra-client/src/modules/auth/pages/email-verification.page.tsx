@@ -26,7 +26,7 @@ export const EmailVerificationPage: Component = () => {
               </p>
 
               <Button as={A} href={getLoginPathWithRedirect()} class="gap-2" variant="secondary">
-                <div class="i-tabler-arrow-left size-4" />
+                <div class="i-tabler-arrow-left size-4 rtl:-scale-x-100" />
                 {t('auth.email-verification.error.back')}
               </Button>
             </>
@@ -41,7 +41,7 @@ export const EmailVerificationPage: Component = () => {
 
               <Button as={A} href={getLoginPathWithRedirect()} class="gap-2">
                 {t('auth.email-verification.success.login')}
-                <div class="i-tabler-arrow-right size-4" />
+                <div class="i-tabler-arrow-right size-4 rtl:-scale-x-100" />
               </Button>
             </>
           )}

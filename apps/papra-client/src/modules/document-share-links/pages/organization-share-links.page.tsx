@@ -34,7 +34,11 @@ const CopyLink: Component<{ url: string }> = (props) => {
       variant="ghost"
       onClick={() => copy({ text: props.url })}
     >
-      <span class="truncate max-w-full group-hover:text-foreground transition" title={props.url}>
+      <span
+        class="truncate max-w-full group-hover:text-foreground transition"
+        title={props.url}
+        dir="ltr"
+      >
         {new URL(props.url).pathname}
       </span>
 
@@ -72,7 +76,7 @@ export const OrganizationShareLinksPage: Component = () => {
               class="font-medium truncate min-w-0 hover:underline"
               title={data.row.original.documentName}
             >
-              {data.row.original.documentName}
+              <bdi>{data.row.original.documentName}</bdi>
             </A>
           </div>
         ),
@@ -144,11 +148,11 @@ export const OrganizationShareLinksPage: Component = () => {
       {
         id: 'actions',
         header: () => (
-          <div class="text-right">{t('document-share-links.management.table.actions')}</div>
+          <div class="text-end">{t('document-share-links.management.table.actions')}</div>
         ),
         enableSorting: false,
         cell: (data) => (
-          <div class="text-right">
+          <div class="text-end">
             <ShareLinkActions shareLink={data.row.original} />
           </div>
         ),

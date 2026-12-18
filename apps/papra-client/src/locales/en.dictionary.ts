@@ -440,6 +440,8 @@ export const translations = {
     'The content of the document is automatically extracted from the document on upload. It is only used for search and indexing purposes.',
   'documents.content.empty-placeholder':
     'This document has no extracted content, you can set it manually here.',
+  'documents.content.update.success': 'Document content updated',
+  'documents.content.update.error': 'Failed to update document content',
   'documents.info.id': 'ID',
   'documents.info.name': 'Name',
   'documents.info.type': 'Type',
@@ -459,6 +461,16 @@ export const translations = {
   'documents.management.details': 'Document details',
   'documents.management.rename': 'Rename document',
   'documents.management.delete': 'Delete document',
+
+  'documents.delete.confirm.title': 'Delete document',
+  'documents.delete.confirm.message': 'Are you sure you want to delete {{ name }}?',
+  'documents.delete.confirm.confirm-button': 'Delete document',
+  'documents.delete.confirm.cancel-button': 'Cancel',
+  'documents.delete.success': 'Document deleted',
+
+  'documents.upload-area.drop-to-upload': 'Drop files to upload',
+  'documents.upload-area.drag-and-drop': 'Drag and drop files here to upload',
+  'documents.upload-area.select-files': 'Select files',
 
   'documents.import.drop-area.title': 'Drop files here',
   'documents.import.drop-area.description': 'Drag and drop files here to import them',

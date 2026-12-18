@@ -101,7 +101,7 @@ const DocumentViewForm: Component<{
           <TextFieldRoot class="flex flex-col gap-1 mb-4">
             <TextFieldLabel for="description">
               {t('document-views.form.description.label')}
-              <span class="font-normal ml-1 text-muted-foreground">
+              <span class="font-normal ms-1 text-muted-foreground">
                 {t('document-views.form.description.optional')}
               </span>
             </TextFieldLabel>

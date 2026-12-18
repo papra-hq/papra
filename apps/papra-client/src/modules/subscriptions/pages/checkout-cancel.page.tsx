@@ -24,7 +24,7 @@ export const CheckoutCancelPage: Component = () => {
         <div class="flex flex-col gap-3">
           <Button as={A} href="/" size="lg" class="w-full">
             {t('subscriptions.checkout-cancel.back-to-organizations')}
-            <div class="i-tabler-arrow-left size-5 mr-2 order-first" />
+            <div class="i-tabler-arrow-left size-5 me-2 order-first rtl:-scale-x-100" />
           </Button>
 
           <p class="text-sm text-muted-foreground">

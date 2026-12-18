@@ -77,7 +77,7 @@ export const DevtoolsProvider: ParentComponent = (props) => {
               <h2>
                 <button
                   type="button"
-                  class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left hover:bg-muted/50 focus-visible:(outline-none ring-1.5 ring-inset ring-ring)"
+                  class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-start hover:bg-muted/50 focus-visible:(outline-none ring-1.5 ring-inset ring-ring)"
                   aria-label="Minimize devtools"
                   aria-expanded={getIsOpen()}
                   title="Minimize (Esc)"
@@ -89,7 +89,7 @@ export const DevtoolsProvider: ParentComponent = (props) => {
                   <span id={titleId} class="font-semibold">
                     Papra devtools
                   </span>
-                  <span class="ml-auto flex size-9 items-center justify-center" aria-hidden="true">
+                  <span class="ms-auto flex size-9 items-center justify-center" aria-hidden="true">
                     <span class="i-tabler-chevron-down size-5" />
                   </span>
                 </button>
@@ -108,13 +108,13 @@ export const DevtoolsProvider: ParentComponent = (props) => {
               >
                 <TabsList
                   aria-label="Developer tools"
-                  class="w-32 sm:w-48 shrink-0 gap-1 overflow-y-auto rounded-none border-r bg-muted/30 p-2"
+                  class="w-32 sm:w-48 shrink-0 gap-1 overflow-y-auto rounded-none border-e bg-muted/30 p-2"
                 >
                   <For each={registry.getTools()}>
                     {(tool) => (
                       <TabsTrigger
                         value={tool.id}
-                        class="cursor-pointer h-auto min-h-10 justify-start gap-2 whitespace-normal px-2 sm:px-3 py-2 text-left data-[selected]:(bg-primary/10 text-primary) focus-visible:(ring-1.5 ring-ring)"
+                        class="cursor-pointer h-auto min-h-10 justify-start gap-2 whitespace-normal px-2 sm:px-3 py-2 text-start data-[selected]:(bg-primary/10 text-primary) focus-visible:(ring-1.5 ring-ring)"
                       >
                         <span
                           class={cn(tool.icon, 'hidden sm:block size-4 shrink-0')}
@@ -132,7 +132,7 @@ export const DevtoolsProvider: ParentComponent = (props) => {
                         value={tool.id}
                         forceMount
                         hidden={getActiveToolId() !== tool.id}
-                        class="data-[orientation=vertical]:ml-0"
+                        class="data-[orientation=vertical]:ms-0"
                       >
                         <tool.component />
                       </TabsContent>

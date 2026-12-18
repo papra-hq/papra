@@ -15,7 +15,7 @@ export const DocumentOpenWithDropdownItem: Component<{ app: DocumentOpenWithApp 
       target="_blank"
       rel="noopener noreferrer"
     >
-      <div class={`${props.app.icon} size-4 mr-2`} />
+      <div class={`${props.app.icon} size-4 me-2`} />
       <span>{t(props.app.labelKey)}</span>
     </DropdownMenuItem>
   );

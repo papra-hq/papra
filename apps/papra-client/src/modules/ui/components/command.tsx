@@ -53,7 +53,7 @@ export function CommandInput(props: VoidProps<CommandInputProps>) {
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
-        class="mr-2 h-4 w-4 shrink-0 opacity-50"
+        class="me-2 h-4 w-4 shrink-0 opacity-50"
       >
         <path
           fill="none"
@@ -95,7 +95,7 @@ export function CommandShortcut(props: ComponentProps<'span'>) {
 
   return (
     <span
-      class={cn('ml-auto text-xs tracking-widest text-muted-foreground', local.class)}
+      class={cn('ms-auto text-xs tracking-widest text-muted-foreground', local.class)}
       {...rest}
     />
   );

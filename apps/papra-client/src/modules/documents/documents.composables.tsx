@@ -24,14 +24,6 @@ export async function invalidateOrganizationDocumentsQuery({
   });
 }
 
-function getConfirmMessage(documentName: string) {
-  return (
-    <>
-      Are you sure you want to delete <span class="font-bold">{documentName}</span>?
-    </>
-  );
-}
-
 export function useDownloadDocument() {
   const { t } = useI18n();
 
@@ -69,6 +61,7 @@ export function useDownloadDocument() {
 
 export function useDeleteDocument() {
   const { confirm } = useConfirmModal();
+  const { t, te } = useI18n();
 
   return {
     deleteDocument: async ({
@@ -81,14 +74,16 @@ export function useDeleteDocument() {
       documentName: string;
     }): Promise<{ hasDeleted: boolean }> => {
       const isConfirmed = await confirm({
-        title: 'Delete document',
-        message: getConfirmMessage(documentName),
+        title: t('documents.delete.confirm.title'),
+        message: te('documents.delete.confirm.message', {
+          name: <bdi class="font-bold">{documentName}</bdi>,
+        }),
         confirmButton: {
-          text: 'Delete document',
+          text: t('documents.delete.confirm.confirm-button'),
           variant: 'destructive',
         },
         cancelButton: {
-          text: 'Cancel',
+          text: t('documents.delete.confirm.cancel-button'),
         },
       });
 
@@ -102,7 +97,7 @@ export function useDeleteDocument() {
       });
 
       await invalidateOrganizationDocumentsQuery({ organizationId });
-      createToast({ type: 'success', message: 'Document deleted' });
+      createToast({ type: 'success', message: t('documents.delete.success') });
 
       return { hasDeleted: true };
     },

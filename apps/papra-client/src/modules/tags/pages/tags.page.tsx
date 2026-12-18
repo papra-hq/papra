@@ -120,6 +120,7 @@ const TagForm: Component<{
             <TextField
               type="text"
               id="name"
+              dir="auto"
               {...inputProps}
               autoFocus
               value={field.value}
@@ -149,7 +150,7 @@ const TagForm: Component<{
           <TextFieldRoot class="flex flex-col gap-1 mb-4">
             <TextFieldLabel for="description">
               {t('tags.form.description.label')}
-              <span class="font-normal ml-1 text-muted-foreground">
+              <span class="font-normal ms-1 text-muted-foreground">
                 {t('tags.form.description.optional')}
               </span>
             </TextFieldLabel>
@@ -421,7 +422,7 @@ export const TagsPage: Component = () => {
       },
       {
         id: 'actions',
-        header: () => <div class="text-right">{t('tags.table.headers.actions')}</div>,
+        header: () => <div class="text-end">{t('tags.table.headers.actions')}</div>,
         enableSorting: false,
         cell: (data) => (
           <div class="flex gap-2 justify-end">
@@ -468,7 +469,7 @@ export const TagsPage: Component = () => {
                     <CreateTagModal organizationId={params.organizationId}>
                       {(props) => (
                         <Button {...props}>
-                          <div class="i-tabler-plus size-4 mr-2" />
+                          <div class="i-tabler-plus size-4 me-2" />
                           {t('tags.no-tags.create-tag')}
                         </Button>
                       )}
@@ -488,7 +489,7 @@ export const TagsPage: Component = () => {
                   <CreateTagModal organizationId={params.organizationId}>
                     {(props) => (
                       <Button class="w-full" {...props}>
-                        <div class="i-tabler-plus size-4 mr-2" />
+                        <div class="i-tabler-plus size-4 me-2" />
                         {t('tags.create')}
                       </Button>
                     )}

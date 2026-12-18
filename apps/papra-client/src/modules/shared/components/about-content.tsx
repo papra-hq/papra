@@ -122,7 +122,7 @@ export const AboutContent: Component = () => {
                     <span class="text-sm text-muted-foreground">{link.description}</span>
                   )}
                 </div>
-                <div class="i-tabler-external-link ml-auto text-muted-foreground size-4" />
+                <div class="i-tabler-external-link ms-auto text-muted-foreground size-4" />
               </a>
             )}
           </For>

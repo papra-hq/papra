@@ -353,7 +353,7 @@ export const LoginPage: Component = () => {
                   <EmailLoginForm onTwoFactorRequired={() => setShowTwoFactorForm(true)} />
                 ) : (
                   <Button onClick={() => setShowEmailLoginForm(true)} class="w-full">
-                    <div class="i-tabler-mail mr-2 size-4.5" />
+                    <div class="i-tabler-mail me-2 size-4.5" />
                     {t('auth.login.login-with-provider', { provider: 'Email' })}
                   </Button>
                 )}

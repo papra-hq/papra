@@ -168,7 +168,7 @@ export const CustomPropertiesPage: Component = () => {
       },
       {
         id: 'actions',
-        header: () => <span class="text-right">{t('custom-properties.list.table.actions')}</span>,
+        header: () => <span class="text-end">{t('custom-properties.list.table.actions')}</span>,
         cell: (data) => (
           <div class="flex gap-2 justify-end">
             <Button
@@ -214,7 +214,7 @@ export const CustomPropertiesPage: Component = () => {
                       as={A}
                       href={`/organizations/${params.organizationId}/custom-properties/create`}
                     >
-                      <div class="i-tabler-plus size-4 mr-2" />
+                      <div class="i-tabler-plus size-4 me-2" />
                       {t('custom-properties.list.create-button')}
                     </Button>
                   }
@@ -236,7 +236,7 @@ export const CustomPropertiesPage: Component = () => {
                     href={`/organizations/${params.organizationId}/custom-properties/create`}
                     class="w-full"
                   >
-                    <div class="i-tabler-plus size-4 mr-2" />
+                    <div class="i-tabler-plus size-4 me-2" />
                     {t('custom-properties.list.create-button')}
                   </Button>
                 </div>

@@ -82,7 +82,7 @@ export const ApiKeyPermissionsPicker: Component<{
                 {section.title}
               </Button>
 
-              <div class="pl-4 flex flex-col mt-2">
+              <div class="ps-4 flex flex-col mt-2">
                 <For each={section.permissions}>
                   {(permission) => (
                     <Checkbox

@@ -40,7 +40,7 @@ export const AuthLayout: ParentComponent = (props) => {
                   'i-tabler-sun': getTheme() === 'light',
                 })}
               />
-              <div class="ml-2 i-tabler-chevron-down text-muted-foreground text-sm" />
+              <div class="ms-2 i-tabler-chevron-down text-muted-foreground text-sm" />
             </DropdownMenuTrigger>
             <DropdownMenuContent class="w-42">
               <ThemeSwitcher />
@@ -54,7 +54,7 @@ export const AuthLayout: ParentComponent = (props) => {
               aria-label={t('layout.language-switcher.label')}
             >
               <div class="i-tabler-language size-5" />
-              <div class="ml-2 i-tabler-chevron-down text-muted-foreground text-sm" />
+              <div class="ms-2 i-tabler-chevron-down text-muted-foreground text-sm" />
             </DropdownMenuTrigger>
             <DropdownMenuContent class="w-42">
               <LanguageSwitcher />

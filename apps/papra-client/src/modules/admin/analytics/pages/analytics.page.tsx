@@ -29,7 +29,9 @@ const AnalyticsCard: Component<{
       </div>
 
       <Suspense fallback={<div class="h-8 w-16 animate-pulse bg-muted rounded" />}>
-        <div class="text-3xl font-light">{formattedValue()}</div>
+        <div class="text-3xl font-light">
+          <bdi>{formattedValue()}</bdi>
+        </div>
       </Suspense>
     </div>
   );

@@ -19,10 +19,10 @@ export const NotFoundPage: Component = () => {
     <div class="h-screen flex flex-col items-center justify-center p-6">
       <div class="flex items-center flex-row sm:gap-24">
         <div class="max-w-350px">
-          <h1 class="text-xl mr-4 py-2">{t('not-found.title')}</h1>
+          <h1 class="text-xl me-4 py-2">{t('not-found.title')}</h1>
           <p class="text-muted-foreground">{t('not-found.description')}</p>
           <Button as={A} href={getRedirectionUrl()} class="mt-4" variant="default">
-            <div class="i-tabler-arrow-left mr-2" />
+            <div class="i-tabler-arrow-left me-2 rtl:-scale-x-100" />
             {t('common.back-to-home')}
           </Button>
         </div>

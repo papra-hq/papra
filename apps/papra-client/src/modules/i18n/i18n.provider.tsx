@@ -1,5 +1,6 @@
 import type { Accessor, ParentComponent, Setter } from 'solid-js';
 import type { TranslationsDictionary } from './locales.types';
+import { I18nProvider as KobalteI18nProvider } from '@kobalte/core/i18n';
 import { createContext, createEffect, createResource, Show, useContext } from 'solid-js';
 import { createPersistedSignal } from '@/modules/shared/signals/persistence/persistence.signals';
 import { translations as defaultTranslations } from '../../locales/en.dictionary';
@@ -10,6 +11,8 @@ import {
   createRelativeTimeFormatter,
   createTranslator,
   findMatchingLocale,
+  getIntlLocale,
+  getLocaleDirection,
 } from './i18n.models';
 
 export type Locale = (typeof locales)[number]['key'];
@@ -55,8 +58,11 @@ export const I18nProvider: ParentComponent = (props) => {
 
   const [dict] = createResource(getLocale, fetchDictionary);
 
+  const getIntlLocaleKey = () => getIntlLocale({ locale: getLocale() });
+
   createEffect(() => {
     document.documentElement.lang = getLocale();
+    document.documentElement.dir = getLocaleDirection({ locale: getLocale() });
   });
 
   return (
@@ -69,11 +75,11 @@ export const I18nProvider: ParentComponent = (props) => {
             getLocale,
             setLocale,
             locales,
-            formatDate: createDateFormatter({ getLocale }),
-            formatRelativeTime: createRelativeTimeFormatter({ getLocale }),
+            formatDate: createDateFormatter({ getLocale: getIntlLocaleKey }),
+            formatRelativeTime: createRelativeTimeFormatter({ getLocale: getIntlLocaleKey }),
           }}
         >
-          {props.children}
+          <KobalteI18nProvider locale={getIntlLocaleKey()}>{props.children}</KobalteI18nProvider>
         </I18nContext.Provider>
       )}
     </Show>

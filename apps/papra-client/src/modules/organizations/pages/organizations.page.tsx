@@ -67,7 +67,9 @@ export const OrganizationsPage: Component = () => {
               </div>
 
               <div class="p-4">
-                <div class="w-full text-left font-bold truncate block">{organization.name}</div>
+                <div class="w-full text-start font-bold truncate block">
+                  <bdi>{organization.name}</bdi>
+                </div>
               </div>
             </A>
           )}

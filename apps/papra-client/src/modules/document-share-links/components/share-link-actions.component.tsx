@@ -45,7 +45,7 @@ export const ShareLinkActions: Component<{ shareLink: ShareLink; withGoToDocumen
             as={A}
             href={`/organizations/${props.shareLink.organizationId}/documents/${props.shareLink.documentId}`}
           >
-            <div class="i-tabler-file-text size-4 mr-2" />
+            <div class="i-tabler-file-text size-4 me-2" />
             <span>{t('document-share-links.actions.open-document')}</span>
           </DropdownMenuItem>
         )}
@@ -54,7 +54,7 @@ export const ShareLinkActions: Component<{ shareLink: ShareLink; withGoToDocumen
           class="cursor-pointer"
           onClick={async () => copyShareLink({ url: props.shareLink.url })}
         >
-          <div class="i-tabler-copy size-4 mr-2" />
+          <div class="i-tabler-copy size-4 me-2" />
           <span>{t('document-share-links.copy')}</span>
         </DropdownMenuItem>
 
@@ -69,7 +69,7 @@ export const ShareLinkActions: Component<{ shareLink: ShareLink; withGoToDocumen
           }
         >
           <div
-            class={`${props.shareLink.isEnabled ? 'i-tabler-eye-off' : 'i-tabler-eye'} size-4 mr-2`}
+            class={`${props.shareLink.isEnabled ? 'i-tabler-eye-off' : 'i-tabler-eye'} size-4 me-2`}
           />
           <span>
             {props.shareLink.isEnabled
@@ -87,7 +87,7 @@ export const ShareLinkActions: Component<{ shareLink: ShareLink; withGoToDocumen
             })
           }
         >
-          <div class="i-tabler-trash size-4 mr-2" />
+          <div class="i-tabler-trash size-4 me-2" />
           <span>{t('document-share-links.actions.stop-sharing')}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

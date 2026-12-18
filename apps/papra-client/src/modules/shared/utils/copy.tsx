@@ -24,7 +24,7 @@ export const CopyButton: ParentComponent<
     <Button onClick={() => copy({ text: props.text })} {...props}>
       <div
         classList={{ 'i-tabler-copy': !getIsJustCopied(), 'i-tabler-check': getIsJustCopied() }}
-        class="mr-2 text-lg"
+        class="me-2 text-lg"
       />
       {getIsJustCopied()
         ? (props.copiedLabel ?? 'Copied!')

@@ -66,7 +66,9 @@ const OrganizationBasicInfo: Component<{ organizationId: string }> = (props) => 
               <span class="text-sm text-muted-foreground">
                 {t('admin.organization-detail.basic-info.name')}
               </span>
-              <span class="text-sm font-medium">{data().organization.name}</span>
+              <span class="text-sm font-medium">
+                <bdi>{data().organization.name}</bdi>
+              </span>
             </div>
             <div class="flex justify-between items-start">
               <span class="text-sm text-muted-foreground">
@@ -258,14 +260,16 @@ const OrganizationWebhooks: Component<{ organizationId: string }> = (props) => {
                   {(webhook) => (
                     <div class="flex items-center justify-between p-3 border rounded-md">
                       <div class="flex-1 min-w-0">
-                        <div class="font-medium text-sm truncate">{webhook.name}</div>
+                        <div class="font-medium text-sm truncate">
+                          <bdi>{webhook.name}</bdi>
+                        </div>
                         <div class="font-mono text-xs text-muted-foreground truncate mt-1">
                           {webhook.url}
                         </div>
                       </div>
                       <Badge
                         variant={webhook.enabled ? 'default' : 'outline'}
-                        class="ml-2 flex-shrink-0"
+                        class="ms-2 flex-shrink-0"
                       >
                         {webhook.enabled
                           ? t('admin.organization-detail.webhooks.badge.active')
@@ -312,7 +316,7 @@ const OrganizationStats: Component<{ organizationId: string }> = (props) => {
                   {t('admin.organization-detail.stats.active-storage')}
                 </span>
                 <span class="text-sm font-medium">
-                  {formatBytes({ bytes: data().stats.documentsSize, base: 1000 })}
+                  <bdi>{formatBytes({ bytes: data().stats.documentsSize, base: 1000 })}</bdi>
                 </span>
               </div>
               <div class="flex justify-between items-start">
@@ -326,7 +330,7 @@ const OrganizationStats: Component<{ organizationId: string }> = (props) => {
                   {t('admin.organization-detail.stats.deleted-storage')}
                 </span>
                 <span class="text-sm font-medium">
-                  {formatBytes({ bytes: data().stats.deletedDocumentsSize, base: 1000 })}
+                  <bdi>{formatBytes({ bytes: data().stats.deletedDocumentsSize, base: 1000 })}</bdi>
                 </span>
               </div>
               <div class="flex justify-between items-start pt-2 border-t">
@@ -340,7 +344,7 @@ const OrganizationStats: Component<{ organizationId: string }> = (props) => {
                   {t('admin.organization-detail.stats.total-storage')}
                 </span>
                 <span class="text-sm font-bold">
-                  {formatBytes({ bytes: data().stats.totalDocumentsSize, base: 1000 })}
+                  <bdi>{formatBytes({ bytes: data().stats.totalDocumentsSize, base: 1000 })}</bdi>
                 </span>
               </div>
             </div>
@@ -433,7 +437,7 @@ export const AdminOrganizationDetailPage: Component = () => {
     <div class="p-6 mt-4">
       <div class="mb-6">
         <Button as={A} href="/admin/organizations" variant="ghost" size="sm" class="mb-4">
-          <div class="i-tabler-arrow-left size-4 mr-2" />
+          <div class="i-tabler-arrow-left size-4 me-2 rtl:-scale-x-100" />
           {t('admin.organization-detail.back')}
         </Button>
 

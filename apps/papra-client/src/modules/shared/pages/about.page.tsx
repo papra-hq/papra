@@ -9,7 +9,7 @@ export const AboutPage: Component = () => {
   return (
     <div class="container mx-auto max-w-xl p-6 py-12">
       <Button as={A} href="/" class="gap-2 mb-8" variant="outline">
-        <div class="i-tabler-arrow-left" />
+        <div class="i-tabler-arrow-left rtl:-scale-x-100" />
         {t('common.back-to-home')}
       </Button>
 

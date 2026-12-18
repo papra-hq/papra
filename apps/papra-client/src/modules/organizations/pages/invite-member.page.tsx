@@ -138,7 +138,7 @@ export const InviteMemberPage: Component = () => {
 
           <Button type="submit" class="w-full mt-6" isLoading={inviteMemberMutation.isPending}>
             {t('organizations.invite-member.form.submit')}
-            <div class="i-tabler-send size-4 ml-1" />
+            <div class="i-tabler-send size-4 ms-1" />
           </Button>
 
           <Show when={inviteMemberMutation.isError}>

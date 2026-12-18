@@ -63,7 +63,7 @@ export const OrganizationPage: Component = () => {
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-12">
               <Button
                 onClick={promptImport}
-                class="h-auto items-start flex-col gap-4 py-4 px-6 text-left"
+                class="h-auto items-start flex-col gap-4 py-4 px-6 text-start"
               >
                 <div class="i-tabler-upload size-6" />
 
@@ -86,7 +86,7 @@ export const OrganizationPage: Component = () => {
 
                     <div class="border rounded-lg p-2 flex items-center gap-4 py-4 px-6">
                       <div class="flex gap-2 items-baseline">
-                        <span class="font-light text-2xl">
+                        <span class="font-light text-2xl" dir="ltr">
                           {formatBytes({ bytes: organizationStats().documentsSize, base: 1000 })}
                         </span>
                         <span class="text-muted-foreground">

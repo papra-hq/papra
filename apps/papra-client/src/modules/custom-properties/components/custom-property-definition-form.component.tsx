@@ -138,7 +138,7 @@ export const CustomPropertyDefinitionForm: Component<{
           <TextFieldRoot class="flex flex-col gap-1 mt-6">
             <TextFieldLabel for="description">
               {t('custom-properties.form.description.label')}
-              <span class="text-muted-foreground font-normal ml-1">
+              <span class="text-muted-foreground font-normal ms-1">
                 {t('custom-properties.form.description.optional')}
               </span>
             </TextFieldLabel>

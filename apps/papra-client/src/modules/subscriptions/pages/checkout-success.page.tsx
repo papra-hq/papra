@@ -52,7 +52,7 @@ export const CheckoutSuccessPage: Component = () => {
         <div class="flex flex-col gap-3">
           <Button as={A} href="/" size="lg" class="w-full">
             {t('subscriptions.checkout-success.go-to-organizations')}
-            <div class="i-tabler-arrow-right size-5 ml-2" />
+            <div class="i-tabler-arrow-right size-5 ms-2 rtl:-scale-x-100" />
           </Button>
 
           <Show when={countdown() > 0}>

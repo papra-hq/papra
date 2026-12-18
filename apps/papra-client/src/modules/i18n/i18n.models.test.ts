@@ -4,6 +4,8 @@ import {
   createRelativeTimeFormatter,
   createTranslator,
   findMatchingLocale,
+  getIntlLocale,
+  getLocaleDirection,
 } from './i18n.models';
 
 describe('i18n models', () => {
@@ -243,6 +245,32 @@ describe('i18n models', () => {
           now: new Date('2021-01-01T00:02:00Z'),
         }),
       ).to.eql('2 minutes ago');
+    });
+  });
+
+  describe('getLocaleDirection', () => {
+    test('right-to-left languages are detected, regardless of the region', () => {
+      expect(getLocaleDirection({ locale: 'ar' })).to.eql('rtl');
+      expect(getLocaleDirection({ locale: 'ar-EG' })).to.eql('rtl');
+    });
+
+    test('other languages are left-to-right', () => {
+      expect(getLocaleDirection({ locale: 'en' })).to.eql('ltr');
+      expect(getLocaleDirection({ locale: 'pt-BR' })).to.eql('ltr');
+    });
+  });
+
+  describe('getIntlLocale', () => {
+    test('arabic uses western digits for dates and numbers', () => {
+      expect(getIntlLocale({ locale: 'ar' })).to.eql('ar-u-nu-latn');
+
+      const formatDate = createDateFormatter({ getLocale: () => getIntlLocale({ locale: 'ar' }) });
+
+      expect(formatDate(new Date('2024-03-05T12:00:00Z'), { year: 'numeric' })).to.eql('2024');
+    });
+
+    test('other locales are left unchanged', () => {
+      expect(getIntlLocale({ locale: 'fr' })).to.eql('fr');
     });
   });
 });

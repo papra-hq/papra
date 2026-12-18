@@ -64,6 +64,7 @@ export const InvitationsPage: Component = () => {
       {
         header: t('invitations.list.headers.organization'),
         accessorKey: 'organization.name',
+        cell: (data) => <bdi>{data.getValue<string>()}</bdi>,
       },
       {
         header: t('invitations.list.headers.created'),
@@ -71,7 +72,7 @@ export const InvitationsPage: Component = () => {
         cell: (data) => <RelativeTime date={data.getValue()} />,
       },
       {
-        header: () => <div class="text-right">{t('invitations.list.headers.actions')}</div>,
+        header: () => <div class="text-end">{t('invitations.list.headers.actions')}</div>,
         id: 'actions',
         cell: (data) => (
           <div class="flex items-center justify-end gap-2">

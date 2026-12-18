@@ -110,7 +110,7 @@ const TaggingRuleCard: Component<{ taggingRule: TaggingRule }> = (props) => {
       <A
         href={`/organizations/${props.taggingRule.organizationId}/tagging-rules/${props.taggingRule.id}`}
       >
-        <div class="i-tabler-list-check size-8 opacity-30 mr-2" />
+        <div class="i-tabler-list-check size-8 opacity-30 me-2" />
       </A>
 
       <div class="flex-1">
@@ -134,7 +134,7 @@ const TaggingRuleCard: Component<{ taggingRule: TaggingRule }> = (props) => {
           disabled={applyRuleMutation.isPending}
           aria-label={t('tagging-rules.apply.button')}
         >
-          <div class="i-tabler-player-play size-4 mr-1" />
+          <div class="i-tabler-player-play size-4 me-1" />
           {applyRuleMutation.isPending
             ? t('tagging-rules.apply.processing')
             : t('tagging-rules.apply.button')}
@@ -215,7 +215,7 @@ export const TaggingRulesPage: Component = () => {
                   as={A}
                   href={`/organizations/${params.organizationId}/tagging-rules/create`}
                 >
-                  <div class="i-tabler-plus size-4 mr-2" />
+                  <div class="i-tabler-plus size-4 me-2" />
                   {t('tagging-rules.list.no-tagging-rules.create-tagging-rule')}
                 </Button>
               }

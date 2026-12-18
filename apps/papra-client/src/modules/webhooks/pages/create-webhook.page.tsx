@@ -167,7 +167,7 @@ export const CreateWebhookPage: Component = () => {
           >
             {t('webhooks.create.back')}
           </Button>
-          <Button type="submit" class="ml-2" isLoading={form.submitting}>
+          <Button type="submit" class="ms-2" isLoading={form.submitting}>
             {t('webhooks.create.form.submit')}
           </Button>
         </div>

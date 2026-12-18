@@ -64,7 +64,7 @@ export function Button<T extends ValidComponent = 'button'>(
       disabled={local.isLoading || local.disabled}
       {...rest}
     >
-      {local.isLoading && <div class="i-tabler-loader-2 animate-spin mr-2" />}
+      {local.isLoading && <div class="i-tabler-loader-2 animate-spin me-2" />}
       {local.children}
     </ButtonPrimitive>
   );

@@ -122,7 +122,7 @@ const InvitationActions: Component<{ invitation: OrganizationInvitation }> = (pr
           onClick={handleCancel}
           disabled={cancelMutation.isPending}
         >
-          <div class="i-tabler-x size-4 mr-2" />
+          <div class="i-tabler-x size-4 me-2" />
           {t('organizations.invitations.cancel.confirm')}
         </Button>
       </Match>
@@ -142,7 +142,7 @@ const InvitationActions: Component<{ invitation: OrganizationInvitation }> = (pr
           onClick={handleResend}
           disabled={resendMutation.isPending}
         >
-          <div class="i-tabler-refresh size-4 mr-2" />
+          <div class="i-tabler-refresh size-4 me-2" />
           {t('organizations.invitations.resend')}
         </Button>
       </Match>
@@ -213,7 +213,7 @@ const InvitationsList: Component = () => {
               href={`/organizations/${params.organizationId}/invite`}
               variant="outline"
             >
-              <div class="i-tabler-plus size-4 mr-2" />
+              <div class="i-tabler-plus size-4 me-2" />
               {t('organizations.invitations.list.cta')}
             </Button>
           }
@@ -278,9 +278,9 @@ export const InvitationsListPage: Component = () => {
             as={A}
             href={`/organizations/${params.organizationId}/members`}
             variant="ghost"
-            class="ml--4 text-muted-foreground"
+            class="ms--4 text-muted-foreground"
           >
-            <div class="i-tabler-arrow-left size-4 mr-2" />
+            <div class="i-tabler-arrow-left size-4 me-2 rtl:-scale-x-100" />
             {t('organizations.members.title')}
           </Button>
         </div>
