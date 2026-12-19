@@ -17,4 +17,5 @@ export const locales = [
   { key: 'sk', name: 'Slovenčina' },
   { key: 'hu', name: 'Magyar' },
   { key: 'ko', name: '한국어' },
+  { key: 'tr', name: 'Türkçe' },
 ] as const;
