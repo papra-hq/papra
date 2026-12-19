@@ -146,6 +146,8 @@ export async function seedDemoStorage() {
     name: view.name,
     query: view.query,
     description: view.description,
+    sortField: 'documentDate' as const,
+    sortOrder: 'desc' as const,
     createdAt: lastMonth,
     updatedAt: lastMonth,
   }));

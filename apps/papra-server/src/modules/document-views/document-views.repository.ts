@@ -5,6 +5,10 @@ import { isUniqueConstraintError } from '../shared/db/constraints.models';
 import { omitUndefined } from '../shared/objects';
 import { createDocumentViewAlreadyExistsError } from './document-views.errors';
 import { documentViewsTable } from './document-views.table';
+import type {
+  DocumentSearchSortField,
+  DocumentSearchSortOrder,
+} from '../documents/document-search/document-search.constants';
 
 export type DocumentViewsRepository = ReturnType<typeof createDocumentViewsRepository>;
 
@@ -68,6 +72,8 @@ async function createDocumentView({
     query: string;
     description?: string | null;
     organizationId: string;
+    sortField?: DocumentSearchSortField;
+    sortOrder?: DocumentSearchSortOrder;
   };
   db: Database;
 }) {
@@ -92,18 +98,22 @@ async function updateDocumentView({
   name,
   query,
   description,
+  sortField,
+  sortOrder,
   db,
 }: {
   documentViewId: string;
   name?: string;
   query?: string;
   description?: string | null;
+  sortField?: DocumentSearchSortField;
+  sortOrder?: DocumentSearchSortOrder;
   db: Database;
 }) {
   const [result, error] = await safely(
     db
       .update(documentViewsTable)
-      .set(omitUndefined({ name, query, description }))
+      .set(omitUndefined({ name, query, description, sortField, sortOrder }))
       .where(eq(documentViewsTable.id, documentViewId))
       .returning(),
   );
