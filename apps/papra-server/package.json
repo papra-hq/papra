@@ -113,7 +113,7 @@
     "memfs": "4.17.2",
     "testcontainers": "11.5.1",
     "typescript": "catalog:",
-    "vite": "8.1.6",
+    "vite": "8.1.7",
     "vitest": "catalog:"
   }
 }
