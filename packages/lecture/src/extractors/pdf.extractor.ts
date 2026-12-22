@@ -152,7 +152,9 @@ export const pdfExtractorDefinition = defineTextExtractor({
   name: 'pdf',
   mimeTypes: ['application/pdf'],
   extract: async ({ arrayBuffer, config, logger }) => {
-    const pdf = await getDocumentProxy(arrayBuffer);
+    // By default pdf.js writes a line to the console for every issue it recovers from, only let it report errors
+    const { VerbosityLevel } = await getResolvedPDFJS();
+    const pdf = await getDocumentProxy(arrayBuffer, { verbosity: VerbosityLevel.ERRORS });
 
     const { text, pageCount } = await extractPdfText({ pdf });
 
