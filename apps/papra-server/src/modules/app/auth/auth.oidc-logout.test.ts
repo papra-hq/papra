@@ -888,6 +888,16 @@ describe('auth oidc-logout', () => {
       expect(afterEnable[0]?.id).not.to.eql(signUpSession?.id);
       expect(afterEnable[0]).to.include(snapshot);
 
+      // The snapshot stays on the server: the session API does not return it
+      const sessionData = await auth.api.getSession({
+        headers: new Headers({ cookie: getSessionCookie(enable.headers) }),
+      });
+      expect(sessionData?.session).not.to.have.any.keys(
+        'signInProviderId',
+        'signInIdToken',
+        'signInSid',
+      );
+
       await auth.api.disableTwoFactor({
         body: { password },
         headers: new Headers({ cookie: getSessionCookie(enable.headers) }),
