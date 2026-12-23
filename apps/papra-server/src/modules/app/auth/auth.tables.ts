@@ -19,6 +19,12 @@ export const sessionsTable = sqliteTable('auth_sessions', {
     onDelete: 'set null',
     onUpdate: 'cascade',
   }),
+  // The custom OIDC provider this session signed in with, null for any other sign-in method
+  signInProviderId: text('sign_in_provider_id'),
+  // The ID token issued at this session's sign-in, used as the hint when ending the provider session
+  signInIdToken: text('sign_in_id_token'),
+  // The provider session ID (sid) of that ID token, so a back-channel logout ends only this session
+  signInSid: text('sign_in_sid'),
 });
 
 export const accountsTable = sqliteTable('auth_accounts', {

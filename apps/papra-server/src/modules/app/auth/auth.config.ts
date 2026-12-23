@@ -23,6 +23,10 @@ const customOAuthProviderSchema = v.object({
   discoveryUrl: v.optional(v.string()),
   type: v.optional(v.picklist(['oauth2', 'oidc'])),
   authorizationUrl: v.optional(v.string()),
+
+  // OIDC logout, both need discoveryUrl. Not passed to better-auth.
+  endSessionOnSignOut: v.optional(v.boolean()),
+  backchannelLogout: v.optional(v.boolean()),
 });
 
 export const authConfig = {
