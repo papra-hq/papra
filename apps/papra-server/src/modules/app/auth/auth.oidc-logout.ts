@@ -42,6 +42,82 @@ function getSessionIdOfIdToken({ idToken }: { idToken: string | null }): string 
   }
 }
 
+const internalHostSuffixes = ['.localhost', '.local', '.internal', '.lan', '.home.arpa'];
+
+function isInternalIpv4({ host }: { host: string }) {
+  const match = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(host);
+
+  if (match === null) {
+    return false;
+  }
+
+  const [a, b] = [Number(match[1]), Number(match[2])];
+
+  return (
+    a === 127 ||
+    a === 10 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254) ||
+    // Carrier-grade NAT range, used by overlay networks such as Tailscale and NetBird
+    (a === 100 && b >= 64 && b <= 127)
+  );
+}
+
+function isInternalIpv6({ host }: { host: string }) {
+  if (!host.startsWith('[')) {
+    return false;
+  }
+
+  const address = host.slice(1, -1);
+
+  // Loopback, unique local (fc00::/7) and link-local (fe80::/10)
+  return (
+    address === '::1' || /^f[cd][0-9a-f]{0,2}:/.test(address) || /^fe[89ab][0-9a-f]?:/.test(address)
+  );
+}
+
+// The provider's signing keys and the ID token hint must not travel in cleartext over the internet.
+// Plain HTTP is accepted only for hosts that cannot be public: loopback, private addresses,
+// single-label names such as Docker service names, and internal-only domain suffixes
+export function isTrustedProviderUrl({ url }: { url: string | URL }): boolean {
+  let parsed: URL;
+
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+
+  if (parsed.protocol === 'https:') {
+    return true;
+  }
+
+  if (parsed.protocol !== 'http:') {
+    return false;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+
+  return (
+    host === 'localhost' ||
+    /^[a-z0-9-]+$/.test(host) ||
+    internalHostSuffixes.some((suffix) => host.endsWith(suffix)) ||
+    isInternalIpv4({ host }) ||
+    isInternalIpv6({ host })
+  );
+}
+
+function assertTrustedProviderUrl({ url, providerId }: { url: string | URL; providerId: string }) {
+  if (!isTrustedProviderUrl({ url })) {
+    throw new Error(
+      `Refusing insecure URL ${String(url)} for provider ${providerId}: use https, or http only for an internal host`,
+    );
+  }
+}
+
+const maxDiscoveryRedirects = 5;
+
 export const createInvalidLogoutTokenError = (message: string) =>
   createError({
     message,
@@ -67,7 +143,11 @@ export function createOidcLogoutServices({
 
       if (metadata === undefined) {
         metadata = (async () => {
-          const response = await fetchFn(discoveryUrl, { signal: AbortSignal.timeout(10_000) });
+          const response = await fetchDiscoveryDocument({
+            discoveryUrl,
+            providerId: provider.providerId,
+            fetchFn,
+          });
 
           if (!response.ok) {
             throw new Error(
@@ -97,6 +177,9 @@ export function createOidcLogoutServices({
         throw new Error(`Provider ${provider.providerId} publishes no jwks_uri`);
       }
 
+      // jose does not follow redirects for the key set, so checking this URL is enough
+      assertTrustedProviderUrl({ url: metadata.jwks_uri, providerId: provider.providerId });
+
       let keySet = keySetsByUrl.get(metadata.jwks_uri);
 
       if (keySet === undefined) {
@@ -107,6 +190,35 @@ export function createOidcLogoutServices({
       return keySet;
     },
   };
+}
+
+// Follows redirects by hand so that every hop, not only the first URL, must be trusted
+async function fetchDiscoveryDocument({
+  discoveryUrl,
+  providerId,
+  fetchFn,
+}: {
+  discoveryUrl: string;
+  providerId: string;
+  fetchFn: typeof fetch;
+}): Promise<Response> {
+  const signal = AbortSignal.timeout(10_000);
+  let url = new URL(discoveryUrl);
+
+  for (let redirects = 0; redirects <= maxDiscoveryRedirects; redirects++) {
+    assertTrustedProviderUrl({ url, providerId });
+
+    const response = await fetchFn(url, { redirect: 'manual', signal });
+    const location = response.headers.get('location');
+
+    if (response.status < 300 || response.status >= 400 || location === null) {
+      return response;
+    }
+
+    url = new URL(location, url);
+  }
+
+  throw new Error(`OIDC discovery for ${providerId} redirected too many times`);
 }
 
 // What a new session keeps from its sign-in, so a later sign-in elsewhere cannot change its logout
@@ -209,6 +321,11 @@ export async function getEndSessionUrl({
   }
 
   const { clientBaseUrl } = getClientBaseUrl({ config });
+  // The ID token goes into this URL, so it must not be sent in cleartext over the internet
+  if (!isTrustedProviderUrl({ url: endSessionEndpoint })) {
+    return { url: null };
+  }
+
   const url = new URL(endSessionEndpoint);
   url.searchParams.set('id_token_hint', idToken);
   url.searchParams.set('client_id', provider.clientId);

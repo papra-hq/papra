@@ -7,9 +7,11 @@ import { createInMemoryDatabase } from '../database/database.test-utils';
 import { createEventServices } from '../events/events.services';
 import { createAuthEmailsServices } from './auth.emails.services';
 import {
+  createOidcLogoutServices,
   createSignInSnapshotRecorder,
   getEndSessionUrl,
   handleBackchannelLogout,
+  isTrustedProviderUrl,
 } from './auth.oidc-logout';
 import { getAuth } from './auth.services';
 import { accountsTable, sessionsTable } from './auth.tables';
@@ -520,6 +522,172 @@ describe('auth oidc-logout', () => {
         signInProviderId: 'pocket-id',
         signInIdToken: 'id-token-of-callback-b',
       });
+    });
+  });
+
+  describe('isTrustedProviderUrl', () => {
+    test('https is always trusted, plain http only for hosts that cannot be public', () => {
+      const trusted = [
+        'https://id.example.com/.well-known/openid-configuration',
+        'https://203.0.113.7/jwks',
+        // Docker service names and other single-label hosts
+        'http://keycloak:8080/realms/papra/.well-known/openid-configuration',
+        'http://pocket-id/jwks',
+        'http://localhost:8080/jwks',
+        'http://auth.localhost/jwks',
+        'http://127.0.0.1:8080/jwks',
+        'http://10.0.0.5/jwks',
+        'http://172.18.0.3:8080/jwks',
+        'http://192.168.1.20/jwks',
+        'http://169.254.1.1/jwks',
+        'http://100.92.10.4/jwks',
+        'http://[::1]:8080/jwks',
+        'http://[fd12:3456::1]/jwks',
+        'http://[fe80::1]/jwks',
+        'http://id.svc.internal:8090/jwks',
+        'http://keycloak.local/jwks',
+        'http://sso.lan/jwks',
+        'http://sso.home.arpa/jwks',
+      ];
+      const untrusted = [
+        'http://id.example.com/.well-known/openid-configuration',
+        'http://203.0.113.7/jwks',
+        'http://172.32.0.1/jwks',
+        'http://100.128.0.1/jwks',
+        'http://[2001:db8::1]/jwks',
+        'http://internal.example.com/jwks',
+        'ftp://id.example.com/jwks',
+        'javascript:alert(1)',
+        'not a url',
+      ];
+
+      for (const url of trusted) {
+        expect(isTrustedProviderUrl({ url }), url).to.eql(true);
+      }
+
+      for (const url of untrusted) {
+        expect(isTrustedProviderUrl({ url }), url).to.eql(false);
+      }
+    });
+  });
+
+  describe('createOidcLogoutServices', () => {
+    const discoveryDocument = {
+      issuer,
+      jwks_uri: `${issuer}/jwks`,
+      end_session_endpoint: `${issuer}/end-session`,
+    };
+
+    const createFakeFetch = (responses: Record<string, () => Response>) => {
+      const requestedUrls: string[] = [];
+      const fakeFetch = (async (input: string | URL | Request) => {
+        const url = input instanceof Request ? input.url : input.toString();
+        requestedUrls.push(url);
+        const respond = responses[url];
+
+        if (respond === undefined) {
+          throw new Error(`Unexpected request to ${url}`);
+        }
+
+        return respond();
+      }) as typeof fetch;
+
+      return { fakeFetch, requestedUrls };
+    };
+
+    const redirectTo = (location: string) => () =>
+      new Response(null, { status: 302, headers: { location } });
+
+    test('discovery follows redirects between trusted URLs', async () => {
+      const { fakeFetch, requestedUrls } = createFakeFetch({
+        [provider.discoveryUrl]: redirectTo('https://login.example.com/openid-configuration'),
+        'https://login.example.com/openid-configuration': () => Response.json(discoveryDocument),
+      });
+      const services = createOidcLogoutServices({ fetch: fakeFetch });
+
+      expect(await services.getProviderMetadata({ provider })).to.eql(discoveryDocument);
+      expect(requestedUrls).to.eql([
+        provider.discoveryUrl,
+        'https://login.example.com/openid-configuration',
+      ]);
+    });
+
+    test('an internal provider, such as a Docker service, can be reached over plain http', async () => {
+      const discoveryUrl = 'http://keycloak:8080/realms/papra/.well-known/openid-configuration';
+      const { fakeFetch } = createFakeFetch({
+        [discoveryUrl]: () =>
+          Response.json({ ...discoveryDocument, jwks_uri: 'http://keycloak:8080/certs' }),
+      });
+      const services = createOidcLogoutServices({ fetch: fakeFetch });
+      const internalProvider = { ...provider, discoveryUrl };
+
+      const metadata = await services.getProviderMetadata({ provider: internalProvider });
+
+      expect(() => services.getKeySet({ provider: internalProvider, metadata })).not.toThrow();
+    });
+
+    test('an http discovery url on a public host is refused before any request', async () => {
+      const { fakeFetch, requestedUrls } = createFakeFetch({});
+      const services = createOidcLogoutServices({ fetch: fakeFetch });
+
+      await expect(
+        services.getProviderMetadata({
+          provider: {
+            ...provider,
+            discoveryUrl: 'http://id.example.com/.well-known/openid-configuration',
+          },
+        }),
+      ).rejects.toThrow(/insecure URL/);
+      expect(requestedUrls).to.eql([]);
+    });
+
+    test('a discovery redirect to a public http url is refused before it is followed', async () => {
+      const { fakeFetch, requestedUrls } = createFakeFetch({
+        [provider.discoveryUrl]: redirectTo('http://attacker.example.com/openid-configuration'),
+      });
+      const services = createOidcLogoutServices({ fetch: fakeFetch });
+
+      await expect(services.getProviderMetadata({ provider })).rejects.toThrow(/insecure URL/);
+      expect(requestedUrls).to.eql([provider.discoveryUrl]);
+    });
+
+    test('an http key set url on a public host is refused', () => {
+      const services = createOidcLogoutServices();
+
+      expect(() =>
+        services.getKeySet({
+          provider,
+          metadata: { issuer, jwks_uri: 'http://id.example.com/jwks' },
+        }),
+      ).toThrow(/insecure URL/);
+    });
+  });
+
+  describe('getEndSessionUrl over plain http', () => {
+    test('an http end-session endpoint on a public host gets no url, so the ID token is not sent in cleartext', async () => {
+      const { db } = await createTestDatabase();
+      const config = overrideConfig({
+        appBaseUrl: 'https://papra.example.com',
+        auth: { providers: { customs: [provider] } },
+      });
+
+      const { url } = await getEndSessionUrl({
+        db,
+        config,
+        userId: 'usr_1',
+        sessionId: 'auth_ses_1',
+        oidcLogoutServices: {
+          getProviderMetadata: async () => ({
+            issuer,
+            end_session_endpoint: 'http://id.example.com/end-session',
+          }),
+          getKeySet: () => {
+            throw new Error('not used');
+          },
+        },
+      });
+
+      expect(url).to.eql(null);
     });
   });
 });
