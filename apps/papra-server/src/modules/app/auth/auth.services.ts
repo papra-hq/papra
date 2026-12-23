@@ -11,7 +11,7 @@ import { createLogger } from '../../shared/logger/logger';
 import { usersTable } from '../../users/users.table';
 import { createForbiddenEmailDomainError } from './auth.errors';
 import { getTrustedOrigins, isEmailDomainAllowed } from './auth.models';
-import { createSignInSnapshotRecorder, getReplacedSessionSignInSnapshot } from './auth.oidc-logout';
+import { createSessionReplacementTracker, createSignInSnapshotRecorder } from './auth.oidc-logout';
 import { accountsTable, sessionsTable, twoFactorTable, verificationsTable } from './auth.tables';
 
 export type Auth = ReturnType<typeof getAuth>['auth'];
@@ -34,6 +34,7 @@ export function getAuth({
   const { trustedOrigins } = getTrustedOrigins({ config });
   const { serverBaseUrl } = getServerBaseUrl({ config });
   const signInSnapshotRecorder = createSignInSnapshotRecorder({ config });
+  const sessionReplacementTracker = createSessionReplacementTracker({ db });
 
   const auth = betterAuth({
     secret,
@@ -108,13 +109,21 @@ export function getAuth({
             // A sign-in callback records its own snapshot; a session replaced within a signed-in request keeps the old one
             const snapshot =
               signInSnapshotRecorder.takeSessionSignInSnapshot({ context }) ??
-              (await getReplacedSessionSignInSnapshot({ db, context }));
+              (await sessionReplacementTracker.getReplacedSessionSignInSnapshot({
+                userId: session.userId,
+                context,
+              }));
 
             if (snapshot === null) {
               return;
             }
 
             return { data: { ...session, ...snapshot } };
+          },
+        },
+        delete: {
+          before: async (session, context) => {
+            sessionReplacementTracker.recordDeletedSession({ session, context });
           },
         },
       },

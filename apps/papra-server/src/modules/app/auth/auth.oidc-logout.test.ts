@@ -11,7 +11,7 @@ import {
   createOidcLogoutServices,
   createSignInSnapshotRecorder,
   getEndSessionUrl,
-  getReplacedSessionSignInSnapshot,
+  createSessionReplacementTracker,
   handleBackchannelLogout,
   isTrustedProviderUrl,
 } from './auth.oidc-logout';
@@ -304,6 +304,16 @@ describe('auth oidc-logout', () => {
       });
 
       expect(deletedSessionsCount).to.eql(0);
+
+      // A subject with no linked account matches no session either
+      const unknownSubject = await handleBackchannelLogout({
+        db,
+        provider,
+        logoutToken: await signLogoutToken({ sub: 'unknown', sid: 'idp-session-a' }),
+        oidcLogoutServices,
+      });
+
+      expect(unknownSubject.deletedSessionsCount).to.eql(0);
     });
 
     test('a sid only matches sessions of the provider that sent the token', async () => {
@@ -579,11 +589,9 @@ describe('auth oidc-logout', () => {
         'http://10.0.0.5/jwks',
         'http://172.18.0.3:8080/jwks',
         'http://192.168.1.20/jwks',
-        'http://169.254.1.1/jwks',
         'http://100.92.10.4/jwks',
         'http://[::1]:8080/jwks',
         'http://[fd12:3456::1]/jwks',
-        'http://[fe80::1]/jwks',
         'http://id.svc.internal:8090/jwks',
         'http://keycloak.local/jwks',
         'http://sso.lan/jwks',
@@ -595,6 +603,13 @@ describe('auth oidc-logout', () => {
         'http://172.32.0.1/jwks',
         'http://100.128.0.1/jwks',
         'http://[2001:db8::1]/jwks',
+        // Link-local, including the cloud metadata address
+        'http://169.254.169.254/latest/meta-data',
+        'http://[fe80::1]/jwks',
+        // Leading zeros dropped by the URL parser, not unique local addresses
+        'http://[00fc::1]/jwks',
+        'http://[0fc0::1]/jwks',
+        'http://[0fe8::1]/jwks',
         'http://internal.example.com/jwks',
         'ftp://id.example.com/jwks',
         'javascript:alert(1)',
@@ -608,6 +623,15 @@ describe('auth oidc-logout', () => {
       for (const url of untrusted) {
         expect(isTrustedProviderUrl({ url }), url).to.eql(false);
       }
+    });
+
+    test('a provider that must stay on https accepts no http url, internal or not', () => {
+      expect(
+        isTrustedProviderUrl({ url: 'https://id.example.com/jwks', requireHttps: true }),
+      ).to.eql(true);
+      expect(
+        isTrustedProviderUrl({ url: 'http://keycloak:8080/certs', requireHttps: true }),
+      ).to.eql(false);
     });
   });
 
@@ -691,6 +715,49 @@ describe('auth oidc-logout', () => {
       expect(requestedUrls).to.eql([provider.discoveryUrl]);
     });
 
+    test('a discovery redirect from https down to internal http is refused', async () => {
+      const { fakeFetch, requestedUrls } = createFakeFetch({
+        [provider.discoveryUrl]: redirectTo('http://169.254.169.254/latest/meta-data'),
+      });
+      const services = createOidcLogoutServices({ fetch: fakeFetch });
+
+      await expect(services.getProviderMetadata({ provider })).rejects.toThrow(/insecure URL/);
+      expect(requestedUrls).to.eql([provider.discoveryUrl]);
+
+      const { fakeFetch: internalFetch, requestedUrls: internalRequests } = createFakeFetch({
+        [provider.discoveryUrl]: redirectTo('http://keycloak:8080/openid-configuration'),
+      });
+
+      await expect(
+        createOidcLogoutServices({ fetch: internalFetch }).getProviderMetadata({ provider }),
+      ).rejects.toThrow(/insecure URL/);
+      expect(internalRequests).to.eql([provider.discoveryUrl]);
+    });
+
+    test('discovery follows relative redirects and gives up after too many', async () => {
+      const { fakeFetch } = createFakeFetch({
+        [provider.discoveryUrl]: redirectTo('/hop-1'),
+        [`${issuer}/hop-1`]: redirectTo('/hop-2'),
+        [`${issuer}/hop-2`]: redirectTo('/hop-3'),
+        [`${issuer}/hop-3`]: redirectTo('/hop-4'),
+        [`${issuer}/hop-4`]: redirectTo('/hop-5'),
+        [`${issuer}/hop-5`]: redirectTo('/hop-6'),
+      });
+
+      await expect(
+        createOidcLogoutServices({ fetch: fakeFetch }).getProviderMetadata({ provider }),
+      ).rejects.toThrow(/redirected too many times/);
+    });
+
+    test('an https provider cannot point Papra at an internal http key set', () => {
+      expect(() =>
+        createOidcLogoutServices().getKeySet({
+          provider,
+          metadata: { issuer, jwks_uri: 'http://keycloak:8080/certs' },
+        }),
+      ).toThrow(/insecure URL/);
+    });
+
     test('an http key set url on a public host is refused', () => {
       const services = createOidcLogoutServices();
 
@@ -720,6 +787,32 @@ describe('auth oidc-logout', () => {
           getProviderMetadata: async () => ({
             issuer,
             end_session_endpoint: 'http://id.example.com/end-session',
+          }),
+          getKeySet: () => {
+            throw new Error('not used');
+          },
+        },
+      });
+
+      expect(url).to.eql(null);
+    });
+
+    test('an https provider advertising an internal http end-session endpoint gets no url', async () => {
+      const { db } = await createTestDatabase();
+      const config = overrideConfig({
+        appBaseUrl: 'https://papra.example.com',
+        auth: { providers: { customs: [provider] } },
+      });
+
+      const { url } = await getEndSessionUrl({
+        db,
+        config,
+        userId: 'usr_1',
+        sessionId: 'auth_ses_1',
+        oidcLogoutServices: {
+          getProviderMetadata: async () => ({
+            issuer,
+            end_session_endpoint: 'http://localhost:8080/end-session',
           }),
           getKeySet: () => {
             throw new Error('not used');
@@ -806,25 +899,123 @@ describe('auth oidc-logout', () => {
       expect(afterDisable[0]).to.include(snapshot);
     });
 
-    test('a session replaced from a session without a snapshot gets none', async () => {
+    test('changing the password and signing out other sessions keeps the snapshot on the new session', async () => {
+      const { db } = await createInMemoryDatabase();
+      const config = overrideConfig({ auth: { providers: { customs: [provider] } } });
+      const { auth } = getAuth({
+        db,
+        config,
+        authEmailsServices: createAuthEmailsServices({
+          emailsServices: { name: 'test', sendEmail: async () => {} },
+        }),
+        eventServices: createEventServices(),
+      });
+      const snapshot = {
+        signInProviderId: 'pocket-id',
+        signInIdToken: 'id-token-of-ada',
+        signInSid: 'idp-session-a',
+      };
+
+      const signUp = await auth.api.signUpEmail({
+        body: { email: 'ada@example.com', password: 'StrongPassword123!', name: 'Ada' },
+        returnHeaders: true,
+      });
+      await db.update(sessionsTable).set(snapshot);
+      const cookie =
+        signUp.headers
+          .getSetCookie()
+          .find((value) => value.includes('session_token='))
+          ?.split(';')[0] ?? '';
+
+      await auth.api.changePassword({
+        body: {
+          currentPassword: 'StrongPassword123!',
+          newPassword: 'AnotherPassword456!',
+          revokeOtherSessions: true,
+        },
+        headers: new Headers({ cookie }),
+      });
+
+      const sessions = await db
+        .select({
+          signInProviderId: sessionsTable.signInProviderId,
+          signInIdToken: sessionsTable.signInIdToken,
+          signInSid: sessionsTable.signInSid,
+        })
+        .from(sessionsTable);
+      expect(sessions).to.eql([snapshot]);
+    });
+
+    test('a replacement session only inherits a snapshot from a session of the same user', async () => {
+      const expiresAt = new Date(Date.now() + 60_000);
       const { db } = await createInMemoryDatabase({
-        users: [{ id: 'usr_1', email: 'ada@example.com' }],
+        users: [
+          { id: 'usr_1', email: 'ada@example.com' },
+          { id: 'usr_2', email: 'bob@example.com' },
+        ],
         sessions: [
           {
             id: 'auth_ses_1',
             userId: 'usr_1',
             token: 't1',
-            expiresAt: new Date(Date.now() + 60_000),
+            expiresAt,
+            signInProviderId: 'pocket-id',
+            signInIdToken: 'id-token-of-ada',
+            signInSid: 'idp-session-a',
           },
+          { id: 'auth_ses_2', userId: 'usr_1', token: 't2', expiresAt },
         ],
       });
+      const tracker = createSessionReplacementTracker({ db });
+      const requestOf = (sessionId: string, userId: string) => ({
+        context: { session: { session: { id: sessionId, userId } } },
+      });
 
-      for (const context of [
-        { context: { session: { session: { id: 'auth_ses_1' } } } },
-        { context: {} },
-        null,
-      ]) {
-        expect(await getReplacedSessionSignInSnapshot({ db, context })).to.eql(null);
+      expect(
+        await tracker.getReplacedSessionSignInSnapshot({
+          userId: 'usr_1',
+          context: requestOf('auth_ses_1', 'usr_1'),
+        }),
+      ).to.eql({
+        signInProviderId: 'pocket-id',
+        signInIdToken: 'id-token-of-ada',
+        signInSid: 'idp-session-a',
+      });
+
+      // A session created for someone else within a signed-in request gets nothing
+      expect(
+        await tracker.getReplacedSessionSignInSnapshot({
+          userId: 'usr_2',
+          context: requestOf('auth_ses_1', 'usr_1'),
+        }),
+      ).to.eql(null);
+
+      // A deleted session's snapshot is only handed to a replacement for the same user
+      const deletingRequest = requestOf('auth_ses_1', 'usr_1');
+      tracker.recordDeletedSession({
+        session: {
+          id: 'auth_ses_1',
+          userId: 'usr_1',
+          signInProviderId: 'pocket-id',
+          signInIdToken: 'id-token-of-ada',
+          signInSid: 'idp-session-a',
+        },
+        context: deletingRequest,
+      });
+      expect(
+        await tracker.getReplacedSessionSignInSnapshot({
+          userId: 'usr_2',
+          context: deletingRequest,
+        }),
+      ).to.eql(null);
+
+      // No snapshot from a session without one, or without a signed-in request
+      for (const [userId, context] of [
+        ['usr_1', requestOf('auth_ses_2', 'usr_1')],
+        ['usr_1', { context: {} }],
+        ['usr_1', null],
+      ] as const) {
+        expect(await tracker.getReplacedSessionSignInSnapshot({ userId, context })).to.eql(null);
       }
     });
   });

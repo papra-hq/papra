@@ -58,7 +58,6 @@ function isInternalIpv4({ host }: { host: string }) {
     a === 10 ||
     (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && b === 168) ||
-    (a === 169 && b === 254) ||
     // Carrier-grade NAT range, used by overlay networks such as Tailscale and NetBird
     (a === 100 && b >= 64 && b <= 127)
   );
@@ -71,16 +70,21 @@ function isInternalIpv6({ host }: { host: string }) {
 
   const address = host.slice(1, -1);
 
-  // Loopback, unique local (fc00::/7) and link-local (fe80::/10)
-  return (
-    address === '::1' || /^f[cd][0-9a-f]{0,2}:/.test(address) || /^fe[89ab][0-9a-f]?:/.test(address)
-  );
+  // Loopback and unique local (fc00::/7). The URL parser drops only leading zeros, so a ULA first group has four digits
+  return address === '::1' || /^f[cd][0-9a-f]{2}:/.test(address);
 }
 
 // The provider's signing keys and the ID token hint must not travel in cleartext over the internet.
 // Plain HTTP is accepted only for hosts that cannot be public: loopback, private addresses,
-// single-label names such as Docker service names, and internal-only domain suffixes
-export function isTrustedProviderUrl({ url }: { url: string | URL }): boolean {
+// single-label names such as Docker service names, and internal-only domain suffixes.
+// A provider configured over https must stay on https, so it cannot downgrade Papra to an internal http URL
+export function isTrustedProviderUrl({
+  url,
+  requireHttps = false,
+}: {
+  url: string | URL;
+  requireHttps?: boolean;
+}): boolean {
   let parsed: URL;
 
   try {
@@ -93,7 +97,7 @@ export function isTrustedProviderUrl({ url }: { url: string | URL }): boolean {
     return true;
   }
 
-  if (parsed.protocol !== 'http:') {
+  if (parsed.protocol !== 'http:' || requireHttps) {
     return false;
   }
 
@@ -108,8 +112,16 @@ export function isTrustedProviderUrl({ url }: { url: string | URL }): boolean {
   );
 }
 
-function assertTrustedProviderUrl({ url, providerId }: { url: string | URL; providerId: string }) {
-  if (!isTrustedProviderUrl({ url })) {
+function assertTrustedProviderUrl({
+  url,
+  providerId,
+  requireHttps,
+}: {
+  url: string | URL;
+  providerId: string;
+  requireHttps: boolean;
+}) {
+  if (!isTrustedProviderUrl({ url, requireHttps })) {
     throw new Error(
       `Refusing insecure URL ${String(url)} for provider ${providerId}: use https, or http only for an internal host`,
     );
@@ -117,6 +129,10 @@ function assertTrustedProviderUrl({ url, providerId }: { url: string | URL; prov
 }
 
 const maxDiscoveryRedirects = 5;
+
+function isHttpsProvider({ provider }: { provider: CustomProvider }) {
+  return provider.discoveryUrl?.startsWith('https:') === true;
+}
 
 export const createInvalidLogoutTokenError = (message: string) =>
   createError({
@@ -178,7 +194,11 @@ export function createOidcLogoutServices({
       }
 
       // jose does not follow redirects for the key set, so checking this URL is enough
-      assertTrustedProviderUrl({ url: metadata.jwks_uri, providerId: provider.providerId });
+      assertTrustedProviderUrl({
+        url: metadata.jwks_uri,
+        providerId: provider.providerId,
+        requireHttps: isHttpsProvider({ provider }),
+      });
 
       let keySet = keySetsByUrl.get(metadata.jwks_uri);
 
@@ -204,9 +224,12 @@ async function fetchDiscoveryDocument({
 }): Promise<Response> {
   const signal = AbortSignal.timeout(10_000);
   let url = new URL(discoveryUrl);
+  // Once on https, a redirect cannot go back to http
+  let requireHttps = false;
 
   for (let redirects = 0; redirects <= maxDiscoveryRedirects; redirects++) {
-    assertTrustedProviderUrl({ url, providerId });
+    assertTrustedProviderUrl({ url, providerId, requireHttps });
+    requireHttps ||= url.protocol === 'https:';
 
     const response = await fetchFn(url, { redirect: 'manual', signal });
     const location = response.headers.get('location');
@@ -215,6 +238,7 @@ async function fetchDiscoveryDocument({
       return response;
     }
 
+    await response.body?.cancel();
     url = new URL(location, url);
   }
 
@@ -276,46 +300,99 @@ export function createSignInSnapshotRecorder({ config }: { config: Config }) {
   };
 }
 
-// Better Auth replaces the current session when the user turns two-factor authentication on or off.
-// It copies only the fields it returns to clients, so the replacement takes the snapshot from the row it replaces
-export async function getReplacedSessionSignInSnapshot({
-  db,
-  context,
-}: {
-  db: Database;
-  context: unknown;
-}): Promise<{
+type SignInSnapshot = {
   signInProviderId: string;
   signInIdToken: string | null;
   signInSid: string | null;
-} | null> {
-  const authContext = isJsonObject(context) && isJsonObject(context.context) ? context.context : {};
-  const currentSession = isJsonObject(authContext.session) ? authContext.session : {};
-  const previousSessionId = isJsonObject(currentSession.session)
-    ? currentSession.session.id
-    : undefined;
+};
 
-  if (typeof previousSessionId !== 'string') {
-    return null;
-  }
-
-  const [previousSession] = await db
-    .select({
-      signInProviderId: sessionsTable.signInProviderId,
-      signInIdToken: sessionsTable.signInIdToken,
-      signInSid: sessionsTable.signInSid,
-    })
-    .from(sessionsTable)
-    .where(eq(sessionsTable.id, previousSessionId));
-
-  if (previousSession?.signInProviderId == null) {
+function getSignInSnapshot(row: unknown): SignInSnapshot | null {
+  if (!isJsonObject(row) || typeof row.signInProviderId !== 'string') {
     return null;
   }
 
   return {
-    signInProviderId: previousSession.signInProviderId,
-    signInIdToken: previousSession.signInIdToken,
-    signInSid: previousSession.signInSid,
+    signInProviderId: row.signInProviderId,
+    signInIdToken: typeof row.signInIdToken === 'string' ? row.signInIdToken : null,
+    signInSid: typeof row.signInSid === 'string' ? row.signInSid : null,
+  };
+}
+
+// The session the current request is authenticated with, as Better Auth puts it on its endpoint context
+function getRequestSession({
+  context,
+}: {
+  context: unknown;
+}): { id: string; userId: string } | null {
+  const authContext = isJsonObject(context) && isJsonObject(context.context) ? context.context : {};
+  const sessionData = isJsonObject(authContext.session) ? authContext.session : {};
+  const session = isJsonObject(sessionData.session) ? sessionData.session : {};
+
+  return typeof session.id === 'string' && typeof session.userId === 'string'
+    ? { id: session.id, userId: session.userId }
+    : null;
+}
+
+// Better Auth replaces the session of a signed-in request when the user turns two-factor authentication on or off,
+// or changes their password while signing out other sessions. It copies only the fields it returns to clients,
+// so the replacement takes the snapshot of the session it replaces, and only for the same user
+export function createSessionReplacementTracker({ db }: { db: Database }) {
+  const deletedSnapshotsByRequest = new WeakMap<
+    object,
+    { userId: string; snapshot: SignInSnapshot }
+  >();
+
+  return {
+    // Called before Better Auth deletes a session: a password change deletes the request's session before creating its replacement
+    recordDeletedSession: ({ session, context }: { session: unknown; context: unknown }) => {
+      const requestSession = getRequestSession({ context });
+      const snapshot = getSignInSnapshot(session);
+
+      if (
+        !isJsonObject(context) ||
+        !isJsonObject(session) ||
+        requestSession === null ||
+        snapshot === null ||
+        session.id !== requestSession.id
+      ) {
+        return;
+      }
+
+      deletedSnapshotsByRequest.set(context, { userId: requestSession.userId, snapshot });
+    },
+
+    getReplacedSessionSignInSnapshot: async ({
+      userId,
+      context,
+    }: {
+      userId: unknown;
+      context: unknown;
+    }): Promise<SignInSnapshot | null> => {
+      const requestSession = getRequestSession({ context });
+
+      if (requestSession === null || requestSession.userId !== userId) {
+        return null;
+      }
+
+      const deleted = isJsonObject(context) ? deletedSnapshotsByRequest.get(context) : undefined;
+
+      if (deleted !== undefined) {
+        deletedSnapshotsByRequest.delete(context as object);
+        return deleted.userId === userId ? deleted.snapshot : null;
+      }
+
+      // Two-factor changes create the replacement before deleting the request's session
+      const [previousSession] = await db
+        .select({
+          signInProviderId: sessionsTable.signInProviderId,
+          signInIdToken: sessionsTable.signInIdToken,
+          signInSid: sessionsTable.signInSid,
+        })
+        .from(sessionsTable)
+        .where(and(eq(sessionsTable.id, requestSession.id), eq(sessionsTable.userId, userId)));
+
+      return getSignInSnapshot(previousSession);
+    },
   };
 }
 
@@ -365,7 +442,12 @@ export async function getEndSessionUrl({
 
   const { clientBaseUrl } = getClientBaseUrl({ config });
   // The ID token goes into this URL, so it must not be sent in cleartext over the internet
-  if (!isTrustedProviderUrl({ url: endSessionEndpoint })) {
+  if (
+    !isTrustedProviderUrl({
+      url: endSessionEndpoint,
+      requireHttps: isHttpsProvider({ provider }),
+    })
+  ) {
     return { url: null };
   }
 
@@ -400,6 +482,8 @@ export async function handleBackchannelLogout({
       audience: provider.clientId,
       requiredClaims: ['iat', 'exp', 'jti'],
       maxTokenAge: '5 minutes',
+      // Tolerates a provider clock slightly ahead of Papra's
+      clockTolerance: '30 seconds',
     },
   ).catch(() => {
     throw createInvalidLogoutTokenError('The logout token could not be verified');
