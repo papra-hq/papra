@@ -11,7 +11,7 @@ import { createLogger } from '../../shared/logger/logger';
 import { usersTable } from '../../users/users.table';
 import { createForbiddenEmailDomainError } from './auth.errors';
 import { getTrustedOrigins, isEmailDomainAllowed } from './auth.models';
-import { createSignInSnapshotRecorder } from './auth.oidc-logout';
+import { createSignInSnapshotRecorder, getReplacedSessionSignInSnapshot } from './auth.oidc-logout';
 import { accountsTable, sessionsTable, twoFactorTable, verificationsTable } from './auth.tables';
 
 export type Auth = ReturnType<typeof getAuth>['auth'];
@@ -105,7 +105,10 @@ export function getAuth({
         create: {
           // Records which custom provider and ID token a session came from, so sign-out ends that provider's session
           before: async (session, context) => {
-            const snapshot = signInSnapshotRecorder.takeSessionSignInSnapshot({ context });
+            // A sign-in callback records its own snapshot; a session replaced within a signed-in request keeps the old one
+            const snapshot =
+              signInSnapshotRecorder.takeSessionSignInSnapshot({ context }) ??
+              (await getReplacedSessionSignInSnapshot({ db, context }));
 
             if (snapshot === null) {
               return;

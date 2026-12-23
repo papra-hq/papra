@@ -1,4 +1,5 @@
 import type { OidcLogoutServices, ProviderMetadata } from './auth.oidc-logout';
+import { symmetricDecrypt } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, UnsecuredJWT } from 'jose';
 import { describe, expect, test } from 'vitest';
@@ -10,11 +11,12 @@ import {
   createOidcLogoutServices,
   createSignInSnapshotRecorder,
   getEndSessionUrl,
+  getReplacedSessionSignInSnapshot,
   handleBackchannelLogout,
   isTrustedProviderUrl,
 } from './auth.oidc-logout';
 import { getAuth } from './auth.services';
-import { accountsTable, sessionsTable } from './auth.tables';
+import { accountsTable, sessionsTable, twoFactorTable } from './auth.tables';
 
 const issuer = 'https://id.example.com';
 const backchannelLogoutEvent = 'http://schemas.openid.net/event/backchannel-logout';
@@ -251,9 +253,14 @@ describe('auth oidc-logout', () => {
         oidcLogoutServices,
       });
 
-      // A ends, and the session with no known sid falls back to the subject
-      expect(deletedSessionsCount).to.eql(2);
-      expect(await getSessionIds({ db })).to.eql(['auth_ses_b', 'auth_ses_d', 'auth_ses_e']);
+      // Only A ends: a session with no known sid is not matched by a sid
+      expect(deletedSessionsCount).to.eql(1);
+      expect(await getSessionIds({ db })).to.eql([
+        'auth_ses_b',
+        'auth_ses_c',
+        'auth_ses_d',
+        'auth_ses_e',
+      ]);
 
       // A token with only a sid ends that provider session alone
       await handleBackchannelLogout({
@@ -263,7 +270,40 @@ describe('auth oidc-logout', () => {
         oidcLogoutServices,
       });
 
-      expect(await getSessionIds({ db })).to.eql(['auth_ses_d', 'auth_ses_e']);
+      expect(await getSessionIds({ db })).to.eql(['auth_ses_c', 'auth_ses_d', 'auth_ses_e']);
+    });
+
+    test('a sid with a subject only matches sessions of the user linked to that subject', async () => {
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+      const { db } = await createInMemoryDatabase({
+        users: [
+          { id: 'usr_1', email: 'ada@example.com' },
+          { id: 'usr_2', email: 'bob@example.com' },
+        ],
+        accounts: [
+          { id: 'auth_acc_1', userId: 'usr_1', providerId: 'pocket-id', accountId: 'idp-user-1' },
+        ],
+        sessions: [
+          {
+            id: 'auth_ses_1',
+            userId: 'usr_2',
+            token: 't1',
+            expiresAt,
+            signInProviderId: 'pocket-id',
+            signInSid: 'idp-session-a',
+          },
+        ],
+      });
+      const { oidcLogoutServices, signLogoutToken } = await createTestKeys();
+
+      const { deletedSessionsCount } = await handleBackchannelLogout({
+        db,
+        provider,
+        logoutToken: await signLogoutToken({ sid: 'idp-session-a' }),
+        oidcLogoutServices,
+      });
+
+      expect(deletedSessionsCount).to.eql(0);
     });
 
     test('a sid only matches sessions of the provider that sent the token', async () => {
@@ -688,6 +728,104 @@ describe('auth oidc-logout', () => {
       });
 
       expect(url).to.eql(null);
+    });
+  });
+
+  describe('session replacement', () => {
+    test('turning two-factor authentication on or off keeps the sign-in snapshot on the replacement session', async () => {
+      const { db } = await createInMemoryDatabase();
+      const config = overrideConfig({ auth: { providers: { customs: [provider] } } });
+      const { auth } = getAuth({
+        db,
+        config,
+        authEmailsServices: createAuthEmailsServices({
+          emailsServices: { name: 'test', sendEmail: async () => {} },
+        }),
+        eventServices: createEventServices(),
+      });
+      const password = 'StrongPassword123!';
+      const snapshot = {
+        signInProviderId: 'pocket-id',
+        signInIdToken: 'id-token-of-ada',
+        signInSid: 'idp-session-a',
+      };
+      const getSessionCookie = (headers: Headers) => {
+        const cookie = headers.getSetCookie().find((value) => value.includes('session_token='));
+        return cookie?.split(';')[0] ?? '';
+      };
+      const getSessions = async () =>
+        db
+          .select({
+            id: sessionsTable.id,
+            signInProviderId: sessionsTable.signInProviderId,
+            signInIdToken: sessionsTable.signInIdToken,
+            signInSid: sessionsTable.signInSid,
+          })
+          .from(sessionsTable);
+
+      const signUp = await auth.api.signUpEmail({
+        body: { email: 'ada@example.com', password, name: 'Ada' },
+        returnHeaders: true,
+      });
+      // As if this session came from a pocket-id sign-in
+      await db.update(sessionsTable).set(snapshot);
+      const [signUpSession] = await getSessions();
+
+      const signUpCookie = getSessionCookie(signUp.headers);
+      await auth.api.enableTwoFactor({
+        body: { password },
+        headers: new Headers({ cookie: signUpCookie }),
+      });
+
+      // Two-factor authentication is turned on, and the session replaced, once the first TOTP code is verified
+      const [twoFactor] = await db.select({ secret: twoFactorTable.secret }).from(twoFactorTable);
+      const secret = await symmetricDecrypt({
+        key: config.auth.secret,
+        data: twoFactor?.secret ?? '',
+      });
+      const { code } = await auth.api.generateTOTP({ body: { secret } });
+      const enable = await auth.api.verifyTOTP({
+        body: { code },
+        headers: new Headers({ cookie: signUpCookie }),
+        returnHeaders: true,
+      });
+
+      const afterEnable = await getSessions();
+      expect(afterEnable).to.have.length(1);
+      expect(afterEnable[0]?.id).not.to.eql(signUpSession?.id);
+      expect(afterEnable[0]).to.include(snapshot);
+
+      await auth.api.disableTwoFactor({
+        body: { password },
+        headers: new Headers({ cookie: getSessionCookie(enable.headers) }),
+      });
+
+      const afterDisable = await getSessions();
+      expect(afterDisable).to.have.length(1);
+      expect(afterDisable[0]?.id).not.to.eql(afterEnable[0]?.id);
+      expect(afterDisable[0]).to.include(snapshot);
+    });
+
+    test('a session replaced from a session without a snapshot gets none', async () => {
+      const { db } = await createInMemoryDatabase({
+        users: [{ id: 'usr_1', email: 'ada@example.com' }],
+        sessions: [
+          {
+            id: 'auth_ses_1',
+            userId: 'usr_1',
+            token: 't1',
+            expiresAt: new Date(Date.now() + 60_000),
+          },
+        ],
+      });
+
+      for (const context of [
+        { context: { session: { session: { id: 'auth_ses_1' } } } },
+        { context: {} },
+        null,
+      ]) {
+        expect(await getReplacedSessionSignInSnapshot({ db, context })).to.eql(null);
+      }
     });
   });
 });

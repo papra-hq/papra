@@ -1,7 +1,7 @@
 import type { JWTVerifyGetKey } from 'jose';
 import type { Config } from '../../config/config.types';
 import type { Database } from '../database/database.types';
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { createRemoteJWKSet, decodeJwt, jwtVerify } from 'jose';
 import { getClientBaseUrl } from '../../config/config.models';
 import { createError } from '../../shared/errors/errors';
@@ -276,6 +276,49 @@ export function createSignInSnapshotRecorder({ config }: { config: Config }) {
   };
 }
 
+// Better Auth replaces the current session when the user turns two-factor authentication on or off.
+// It copies only the fields it returns to clients, so the replacement takes the snapshot from the row it replaces
+export async function getReplacedSessionSignInSnapshot({
+  db,
+  context,
+}: {
+  db: Database;
+  context: unknown;
+}): Promise<{
+  signInProviderId: string;
+  signInIdToken: string | null;
+  signInSid: string | null;
+} | null> {
+  const authContext = isJsonObject(context) && isJsonObject(context.context) ? context.context : {};
+  const currentSession = isJsonObject(authContext.session) ? authContext.session : {};
+  const previousSessionId = isJsonObject(currentSession.session)
+    ? currentSession.session.id
+    : undefined;
+
+  if (typeof previousSessionId !== 'string') {
+    return null;
+  }
+
+  const [previousSession] = await db
+    .select({
+      signInProviderId: sessionsTable.signInProviderId,
+      signInIdToken: sessionsTable.signInIdToken,
+      signInSid: sessionsTable.signInSid,
+    })
+    .from(sessionsTable)
+    .where(eq(sessionsTable.id, previousSessionId));
+
+  if (previousSession?.signInProviderId == null) {
+    return null;
+  }
+
+  return {
+    signInProviderId: previousSession.signInProviderId,
+    signInIdToken: previousSession.signInIdToken,
+    signInSid: previousSession.signInSid,
+  };
+}
+
 // Where to send the browser after sign-out so the provider session ends too, or null
 export async function getEndSessionUrl({
   db,
@@ -408,16 +451,15 @@ export async function handleBackchannelLogout({
           .map(({ userId }) => userId)
           .filter((userId): userId is string => userId !== null);
 
+  // A sid names exactly one provider session, so only the sessions signed in through it end.
+  // Sessions signed in before Papra kept the sid are not matched: they end on a token with only a subject, or at expiry
   const sessionsToDelete =
     sid === undefined
       ? inArray(sessionsTable.userId, userIds)
       : and(
           eq(sessionsTable.signInProviderId, provider.providerId),
-          or(
-            eq(sessionsTable.signInSid, sid),
-            // Sessions with no known sid (signed in before Papra kept it, or the ID token had none) fall back to the subject
-            and(isNull(sessionsTable.signInSid), inArray(sessionsTable.userId, userIds)),
-          ),
+          eq(sessionsTable.signInSid, sid),
+          ...(sub === undefined ? [] : [inArray(sessionsTable.userId, userIds)]),
         );
 
   const deleted = await db
