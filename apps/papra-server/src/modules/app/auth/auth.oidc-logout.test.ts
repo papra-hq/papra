@@ -1,6 +1,6 @@
 import type { OidcLogoutServices, ProviderMetadata } from './auth.oidc-logout';
 import { eq } from 'drizzle-orm';
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, UnsecuredJWT } from 'jose';
 import { describe, expect, test } from 'vitest';
 import { overrideConfig } from '../../config/config.test-utils';
 import { createInMemoryDatabase } from '../database/database.test-utils';
@@ -120,14 +120,14 @@ async function getSessionIds({ db }: Awaited<ReturnType<typeof createTestDatabas
 
 describe('auth oidc-logout', () => {
   describe('handleBackchannelLogout', () => {
-    test('a valid logout token deletes every Papra session of the user linked to its subject', async () => {
+    test('a logout token with only a subject deletes every Papra session of the user linked to it', async () => {
       const { db } = await createTestDatabase();
       const { oidcLogoutServices, signLogoutToken } = await createTestKeys();
 
       const { deletedSessionsCount } = await handleBackchannelLogout({
         db,
         provider,
-        logoutToken: await signLogoutToken({ sid: 'idp-session' }),
+        logoutToken: await signLogoutToken(),
         oidcLogoutServices,
       });
 
@@ -167,7 +167,9 @@ describe('auth oidc-logout', () => {
         'a token without a jti': await signLogoutToken({ jti: undefined }),
         'a token with a non-string jti': await signLogoutToken({ jti: 42 }),
         'a token without an expiration': await signLogoutToken({}, { expirationTime: null }),
-        'a token without a subject': await signLogoutToken({ sub: undefined, sid: 'idp-session' }),
+        'a token with neither a subject nor a sid': await signLogoutToken({ sub: undefined }),
+        'a token with a non-string sid': await signLogoutToken({ sid: 42 }),
+        'a token with an empty sid': await signLogoutToken({ sid: '' }),
         'a token with a null subject': await signLogoutToken({ sub: null }),
         'a token with a non-string subject': await signLogoutToken({ sub: 123 }),
         'a token for another client': await signLogoutToken({}, { audience: 'another-client' }),
@@ -187,6 +189,106 @@ describe('auth oidc-logout', () => {
       }
 
       expect(await getSessionIds({ db })).to.eql(['auth_ses_1', 'auth_ses_2', 'auth_ses_3']);
+    });
+
+    test('a logout token with a sid deletes only the sessions signed in through that provider session', async () => {
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+      const { db } = await createInMemoryDatabase({
+        users: [
+          { id: 'usr_1', email: 'ada@example.com' },
+          { id: 'usr_2', email: 'bob@example.com' },
+        ],
+        accounts: [
+          { id: 'auth_acc_1', userId: 'usr_1', providerId: 'pocket-id', accountId: 'idp-user-1' },
+          { id: 'auth_acc_2', userId: 'usr_2', providerId: 'pocket-id', accountId: 'idp-user-2' },
+        ],
+        sessions: [
+          // Browser A and browser B, each with its own provider session
+          {
+            id: 'auth_ses_a',
+            userId: 'usr_1',
+            token: 'ta',
+            expiresAt,
+            signInProviderId: 'pocket-id',
+            signInSid: 'idp-session-a',
+          },
+          {
+            id: 'auth_ses_b',
+            userId: 'usr_1',
+            token: 'tb',
+            expiresAt,
+            signInProviderId: 'pocket-id',
+            signInSid: 'idp-session-b',
+          },
+          // Signed in before Papra kept the sid
+          {
+            id: 'auth_ses_c',
+            userId: 'usr_1',
+            token: 'tc',
+            expiresAt,
+            signInProviderId: 'pocket-id',
+          },
+          // Signed in with a password
+          { id: 'auth_ses_d', userId: 'usr_1', token: 'td', expiresAt },
+          // Another user's session without a known sid
+          {
+            id: 'auth_ses_e',
+            userId: 'usr_2',
+            token: 'te',
+            expiresAt,
+            signInProviderId: 'pocket-id',
+          },
+        ],
+      });
+      const { oidcLogoutServices, signLogoutToken } = await createTestKeys();
+
+      const { deletedSessionsCount } = await handleBackchannelLogout({
+        db,
+        provider,
+        logoutToken: await signLogoutToken({ sid: 'idp-session-a' }),
+        oidcLogoutServices,
+      });
+
+      // A ends, and the session with no known sid falls back to the subject
+      expect(deletedSessionsCount).to.eql(2);
+      expect(await getSessionIds({ db })).to.eql(['auth_ses_b', 'auth_ses_d', 'auth_ses_e']);
+
+      // A token with only a sid ends that provider session alone
+      await handleBackchannelLogout({
+        db,
+        provider,
+        logoutToken: await signLogoutToken({ sub: undefined, sid: 'idp-session-b' }),
+        oidcLogoutServices,
+      });
+
+      expect(await getSessionIds({ db })).to.eql(['auth_ses_d', 'auth_ses_e']);
+    });
+
+    test('a sid only matches sessions of the provider that sent the token', async () => {
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+      const { db } = await createInMemoryDatabase({
+        users: [{ id: 'usr_1', email: 'ada@example.com' }],
+        sessions: [
+          {
+            id: 'auth_ses_1',
+            userId: 'usr_1',
+            token: 't1',
+            expiresAt,
+            signInProviderId: 'other-idp',
+            signInSid: 'shared-sid',
+          },
+        ],
+      });
+      const { oidcLogoutServices, signLogoutToken } = await createTestKeys();
+
+      const { deletedSessionsCount } = await handleBackchannelLogout({
+        db,
+        provider,
+        logoutToken: await signLogoutToken({ sub: undefined, sid: 'shared-sid' }),
+        oidcLogoutServices,
+      });
+
+      expect(deletedSessionsCount).to.eql(0);
     });
   });
 
@@ -336,11 +438,28 @@ describe('auth oidc-logout', () => {
       expect(recorder.takeSessionSignInSnapshot({ context })).to.eql({
         signInProviderId: 'pocket-id',
         signInIdToken: 'id-token-of-ada',
+        signInSid: null,
       });
       // A callback without an ID token keeps the provider but no hint
       expect(recorder.takeSessionSignInSnapshot({ context })).to.eql({
         signInProviderId: 'pocket-id',
         signInIdToken: null,
+        signInSid: null,
+      });
+    });
+
+    test('the provider session ID of the sign-in ID token is kept with the session', async () => {
+      const config = overrideConfig({ auth: { providers: { customs: [provider] } } });
+      const recorder = createSignInSnapshotRecorder({ config });
+      const idToken = new UnsecuredJWT({ sid: 'idp-session-a' }).encode();
+      const context = { params: { providerId: 'pocket-id' } };
+
+      recorder.recordAccountTokens({ account: { idToken }, context });
+
+      expect(recorder.takeSessionSignInSnapshot({ context })).to.eql({
+        signInProviderId: 'pocket-id',
+        signInIdToken: idToken,
+        signInSid: 'idp-session-a',
       });
     });
 

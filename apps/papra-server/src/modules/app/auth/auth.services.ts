@@ -84,6 +84,7 @@ export function getAuth({
       additionalFields: {
         signInProviderId: { type: 'string', required: false, input: false },
         signInIdToken: { type: 'string', required: false, input: false, returned: false },
+        signInSid: { type: 'string', required: false, input: false, returned: false },
       },
     },
 
