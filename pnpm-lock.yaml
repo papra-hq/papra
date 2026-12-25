@@ -623,7 +623,7 @@ importers:
         version: 2.2.2
       '@hono/node-server':
         specifier: ^2.0.2
-        version: 2.1.6(hono@4.13.16)
+        version: 2.1.6(hono@4.13.26)
       '@libsql/client':
         specifier: ^0.14.0
         version: 0.14.0
@@ -692,7 +692,7 @@ importers:
         version: 7.0.3
       hono:
         specifier: ^4.12.18
-        version: 4.13.16
+        version: 4.13.26
       mime-types:
         specifier: ^3.0.1
         version: 3.0.2
@@ -7832,8 +7832,8 @@ packages:
   hoist-non-react-statics@3.3.2:
     resolution: {integrity: sha512-/gGivxi8JPKWNm/W0jSmzcMPpfpPLc3dY/6GxhX2hQ9iGj3aDfklV4ET7NjKpSinLpJ5vafa9iiGIEZg10SfBw==}
 
-  hono@4.13.16:
-    resolution: {integrity: sha512-AOLOEhvrV+iH92xXCnFr/5+3KjPKcI3xP63XJtX5spAnkznPdHijlIsUTpi7/9EhWqrTCekw5c5zh1K+YsVw7A==}
+  hono@4.13.26:
+    resolution: {integrity: sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ==}
     engines: {node: '>=16.9.0'}
 
   hookable@6.1.1:
@@ -14864,9 +14864,9 @@ snapshots:
     dependencies:
       '@hapi/hoek': 9.3.0
 
-  '@hono/node-server@2.1.6(hono@4.13.16)':
+  '@hono/node-server@2.1.6(hono@4.13.26)':
     dependencies:
-      hono: 4.13.16
+      hono: 4.13.26
 
   '@iconify-json/tabler@1.2.35':
     dependencies:
@@ -15739,7 +15739,7 @@ snapshots:
       '@corentinth/friendly-ids': 0.0.1
       '@crowlog/async-context-plugin': 2.1.1
       '@crowlog/logger': 2.2.2
-      '@hono/node-server': 2.1.6(hono@4.13.16)
+      '@hono/node-server': 2.1.6(hono@4.13.26)
       '@libsql/client': 0.14.0
       '@owlrelay/api-sdk': 0.0.4
       '@owlrelay/webhook': 0.0.4
@@ -15762,7 +15762,7 @@ snapshots:
       figue: 3.3.0
       file-type: 21.3.4(supports-color@10.2.2)
       filenamify: 7.0.3
-      hono: 4.13.16
+      hono: 4.13.26
       mime-types: 3.0.2
       nanoid: 5.1.16
       node-cron: 3.0.3
@@ -20280,7 +20280,7 @@ snapshots:
     dependencies:
       react-is: 16.13.1
 
-  hono@4.13.16: {}
+  hono@4.13.26: {}
 
   hookable@6.1.1: {}
 
