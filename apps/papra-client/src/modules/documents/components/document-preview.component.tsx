@@ -109,7 +109,7 @@ const TextFromBlob: Component<{ blob: Blob }> = (props) => {
   return (
     <Card class="p-6 overflow-auto max-h-800px max-w-full text-xs">
       <Suspense>
-        <pre class="break-words whitespace-pre-wrap">{txt()}</pre>
+        <pre class="whitespace-pre-wrap [overflow-wrap:anywhere]">{txt()}</pre>
       </Suspense>
     </Card>
   );
