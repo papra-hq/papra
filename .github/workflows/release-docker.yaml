@@ -60,7 +60,7 @@ jobs:
             BUILD_DATE=${{ steps.meta.outputs.build_date }}
           tags: |
             corentinth/papra:latest-root
-            corentint/papra:${{ inputs.version }}-root
+            corentinth/papra:${{ inputs.version }}-root
             ghcr.io/papra-hq/papra:latest-root
             ghcr.io/papra-hq/papra:${{ inputs.version }}-root
 
