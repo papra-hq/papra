@@ -59,10 +59,10 @@ jobs:
             GIT_COMMIT=${{ steps.meta.outputs.git_commit }}
             BUILD_DATE=${{ steps.meta.outputs.build_date }}
           tags: |
-            corentint/papra:latest-root
+            corentinth/papra:latest-root
             corentint/papra:${{ inputs.version }}-root
             ghcr.io/papra-hq/papra:latest-root
-            ghcr.io/papra-hq/papra:${{ inputs.version }}-root            
+            ghcr.io/papra-hq/papra:${{ inputs.version }}-root
 
       - name: Build and push rootless Docker image
         uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
