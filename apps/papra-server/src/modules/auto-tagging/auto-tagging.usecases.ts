@@ -9,6 +9,7 @@ import type { AutoTaggingActions } from './auto-tagging.models';
 export function buildApplyAutoTaggingActions({
   createTag,
   applyTagsToDocuments,
+  getAutoTaggedTagIdsForDocument,
 }: {
   createTag: (
     args: Pick<
@@ -19,9 +20,10 @@ export function buildApplyAutoTaggingActions({
   applyTagsToDocuments: (
     args: Pick<
       Parameters<typeof applyTagsToDocumentsUsecase>[0],
-      'documentIds' | 'addTagIds' | 'removeTagIds' | 'organizationId' | 'userId'
+      'documentIds' | 'addTagIds' | 'removeTagIds' | 'organizationId' | 'userId' | 'isAutoTagged'
     >,
   ) => ReturnType<typeof applyTagsToDocumentsUsecase>;
+  getAutoTaggedTagIdsForDocument: (args: { documentId: string }) => Promise<{ tagIds: string[] }>;
 }) {
   return async ({
     documentId,
@@ -51,12 +53,16 @@ export function buildApplyAutoTaggingActions({
       )
       .map((result) => result.value.tag);
 
+    const { tagIds: previousAutoTagIds } = await getAutoTaggedTagIdsForDocument({ documentId });
+    const tagIdsToKeep = new Set([...tagIdsToAdd, ...createdTags.map((tag) => tag.id)]);
+
     await applyTagsToDocuments({
       documentIds: [documentId],
       addTagIds: [...tagIdsToAdd, ...createdTags.map((tag) => tag.id)],
-      removeTagIds: [],
+      removeTagIds: previousAutoTagIds.filter((tagId) => !tagIdsToKeep.has(tagId)),
       organizationId,
       userId: undefined,
+      isAutoTagged: true,
     });
   };
 }

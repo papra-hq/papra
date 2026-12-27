@@ -27,6 +27,14 @@ import { getOrganizationSettingsQueryOptions } from '../organizations.queries';
 import { updateOrganizationSettings } from '../organizations.services';
 import { textfieldLabel } from '@/modules/ui/components/textfield';
 import { useConfig } from '@/modules/config/config.provider';
+import { locales } from '@papra/std';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/modules/ui/components/select';
 
 const MIN_MAX_TAGS = 1;
 const MAX_MAX_TAGS = 100;
@@ -35,6 +43,7 @@ type AutoTaggingSettings = {
   isEnabled: boolean;
   canCreateNewTags: boolean;
   maxTags: number;
+  language: (typeof locales)[number]['key'];
 };
 
 const AutoTaggingSettingsCard: Component<{
@@ -102,6 +111,36 @@ const AutoTaggingSettingsCard: Component<{
             <SwitchThumb />
           </SwitchControl>
         </Switch>
+
+        <hr />
+
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-col gap-0.5">
+            <label class={textfieldLabel({ label: true })}>
+              {t('organization.settings.auto-tagging.language.label')}
+            </label>
+            <p class={textfieldLabel({ label: false, description: true })}>
+              {t('organization.settings.auto-tagging.language.description')}
+            </p>
+          </div>
+          <Select
+            options={locales.map(({ key }) => key)}
+            value={props.settings.language}
+            onChange={(language) => language && updateSettings({ language })}
+            itemComponent={(itemProps) => (
+              <SelectItem item={itemProps.item}>
+                {locales.find(({ key }) => key === itemProps.item.rawValue)?.name}
+              </SelectItem>
+            )}
+          >
+            <SelectTrigger class="max-w-60 w-full">
+              <SelectValue<string>>
+                {(state) => locales.find(({ key }) => key === state.selectedOption())?.name}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent />
+          </Select>
+        </div>
 
         <hr />
 

@@ -12,6 +12,7 @@ export function formatOrganizationSettingsForApiResponse({
         'isEnabled',
         'canCreateNewTags',
         'maxTags',
+        'language',
       ]),
     },
   };

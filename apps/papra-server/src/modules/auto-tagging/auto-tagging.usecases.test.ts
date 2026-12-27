@@ -4,7 +4,7 @@ import { createTestEventServices } from '../app/events/events.test-utils';
 import { overrideConfig } from '../config/config.test-utils';
 import { createTestLogger } from '../shared/logger/logger.test-utils';
 import { createTagsRepository } from '../tags/tags.repository';
-import { documentsTagsTable, tagsTable } from '../tags/tags.table';
+import { autoTaggedDocumentsTagsTable, documentsTagsTable, tagsTable } from '../tags/tags.table';
 import { applyTagsToDocuments, createTag } from '../tags/tags.usecases';
 import { buildApplyAutoTaggingActions } from './auto-tagging.usecases';
 
@@ -26,6 +26,8 @@ async function createTestDeps(
       createTag: async (args) => createTag({ ...args, config, tagsRepository }),
       applyTagsToDocuments: async (args) =>
         applyTagsToDocuments({ ...args, tagsRepository, eventServices, logger }),
+      getAutoTaggedTagIdsForDocument: async (args) =>
+        tagsRepository.getAutoTaggedTagIdsForDocument(args),
     }),
   };
 }
@@ -92,6 +94,9 @@ describe('auto-tagging usecases', () => {
       expect(documentTags.map(({ tagId }) => tagId).sort()).toEqual(
         ['tag_1', 'tag_2', invoiceTag.id].sort(),
       );
+      expect(
+        (await deps.db.select().from(autoTaggedDocumentsTagsTable)).map(({ tagId }) => tagId).sort(),
+      ).toEqual(['tag_1', invoiceTag.id].sort());
       expect(deps.eventServices.getEmittedEvents()).toEqual([
         {
           eventName: 'document.tags.changed',
@@ -137,6 +142,34 @@ describe('auto-tagging usecases', () => {
         { documentId: 'doc_1', tagId: 'tag_2' },
       ]);
       expect(deps.eventServices.getEmittedEvents()).toEqual([]);
+    });
+
+    test('re-running auto-tagging replaces previous AI tags but preserves non-AI tags', async () => {
+      const deps = await createTestDeps(seed);
+      await deps.db
+        .insert(documentsTagsTable)
+        .values([
+          { documentId: 'doc_1', tagId: 'tag_1' },
+          { documentId: 'doc_1', tagId: 'tag_2' },
+        ]);
+      await deps.db
+        .insert(autoTaggedDocumentsTagsTable)
+        .values({ documentId: 'doc_1', tagId: 'tag_1' });
+
+      await deps.applyAutoTaggingActions({
+        ...documentIds,
+        tagIdsToAdd: ['tag_2'],
+        tagsToCreate: [],
+      });
+
+      expect(await deps.db.select().from(documentsTagsTable)).toEqual([
+        { documentId: 'doc_1', tagId: 'tag_2' },
+      ]);
+      expect(await deps.db.select().from(autoTaggedDocumentsTagsTable)).toEqual([]);
+      expect(deps.eventServices.getEmittedEvents()[0]?.payload).toMatchObject({
+        addedPairs: [],
+        removedPairs: [{ documentId: 'doc_1', tagId: 'tag_1', tagName: 'Finance' }],
+      });
     });
   });
 });

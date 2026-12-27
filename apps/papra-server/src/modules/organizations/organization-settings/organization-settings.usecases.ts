@@ -54,6 +54,8 @@ export async function resolveOrganizationSettings({
           maxTags:
             organizationRawSettings?.aiAutoTaggingMaxTags ?? config.autoTagging.defaultMaxTags,
 
+          language: organizationRawSettings?.aiAutoTaggingLanguage ?? 'en',
+
           modelId:
             organizationRawSettings?.aiAutoTaggingModelId ??
             config.autoTagging.modelId ??

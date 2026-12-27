@@ -34,3 +34,21 @@ export const documentsTagsTable = sqliteTable(
     }),
   ],
 );
+
+export const autoTaggedDocumentsTagsTable = sqliteTable(
+  'auto_tagged_documents_tags',
+  {
+    documentId: text('document_id')
+      .notNull()
+      .references(() => documentsTable.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    tagId: text('tag_id')
+      .notNull()
+      .references(() => tagsTable.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({
+      name: 'auto_tagged_documents_tags_pkey',
+      columns: [table.documentId, table.tagId],
+    }),
+  ],
+);

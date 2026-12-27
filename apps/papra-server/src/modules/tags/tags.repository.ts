@@ -1,7 +1,7 @@
 import type { Database } from '../app/database/database.types';
 import type { Tag } from './tags.types';
 import { injectArguments, safely } from '@corentinth/chisels';
-import { and, count, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, inArray, or, sql } from 'drizzle-orm';
 import { documentsTable } from '../documents/documents.table';
 import { chunkArray } from '../shared/arrays/arrays.utils';
 import { isUniqueConstraintError } from '../shared/db/constraints.models';
@@ -13,7 +13,7 @@ import {
   createTagNotFoundError,
 } from './tags.errors';
 import { normalizeTagName } from './tags.repository.models';
-import { documentsTagsTable, tagsTable } from './tags.table';
+import { autoTaggedDocumentsTagsTable, documentsTagsTable, tagsTable } from './tags.table';
 
 export type TagsRepository = ReturnType<typeof createTagsRepository>;
 
@@ -30,6 +30,7 @@ export function createTagsRepository({ db }: { db: Database }) {
       updateTag,
       addTagToDocument,
       addTagsToDocumentsBatch,
+      getAutoTaggedTagIdsForDocument,
       removeTagFromDocument,
       removeTagsFromDocumentsBatch,
       removeAllTagsFromDocument,
@@ -269,10 +270,36 @@ async function removeTagFromDocument({
   await db
     .delete(documentsTagsTable)
     .where(and(eq(documentsTagsTable.tagId, tagId), eq(documentsTagsTable.documentId, documentId)));
+  await db
+    .delete(autoTaggedDocumentsTagsTable)
+    .where(
+      and(
+        eq(autoTaggedDocumentsTagsTable.tagId, tagId),
+        eq(autoTaggedDocumentsTagsTable.documentId, documentId),
+      ),
+    );
 }
 
 async function removeAllTagsFromDocument({ documentId, db }: { documentId: string; db: Database }) {
   await db.delete(documentsTagsTable).where(eq(documentsTagsTable.documentId, documentId));
+  await db
+    .delete(autoTaggedDocumentsTagsTable)
+    .where(eq(autoTaggedDocumentsTagsTable.documentId, documentId));
+}
+
+async function getAutoTaggedTagIdsForDocument({
+  documentId,
+  db,
+}: {
+  documentId: string;
+  db: Database;
+}) {
+  const rows = await db
+    .select({ tagId: autoTaggedDocumentsTagsTable.tagId })
+    .from(autoTaggedDocumentsTagsTable)
+    .where(eq(autoTaggedDocumentsTagsTable.documentId, documentId));
+
+  return { tagIds: rows.map(({ tagId }) => tagId) };
 }
 
 // Each (documentId, tagId) row uses 2 SQLite host parameters; chunk so a single statement
@@ -283,10 +310,12 @@ const DOCUMENTS_TAGS_DELETE_DOC_CHUNK_SIZE = 500;
 async function addTagsToDocumentsBatch({
   documentIds,
   tagIds,
+  isAutoTagged = false,
   db,
 }: {
   documentIds: string[];
   tagIds: string[];
+  isAutoTagged?: boolean;
   db: Database;
 }): Promise<{ insertedPairs: { documentId: string; tagId: string }[] }> {
   if (documentIds.length === 0 || tagIds.length === 0) {
@@ -309,6 +338,23 @@ async function addTagsToDocumentsBatch({
       .returning({ documentId: documentsTagsTable.documentId, tagId: documentsTagsTable.tagId });
 
     insertedPairs.push(...rows);
+
+    if (isAutoTagged && rows.length > 0) {
+      await db.insert(autoTaggedDocumentsTagsTable).values(rows).onConflictDoNothing();
+    } else if (!isAutoTagged) {
+      await db
+        .delete(autoTaggedDocumentsTagsTable)
+        .where(
+          or(
+            ...chunk.map(({ documentId, tagId }) =>
+              and(
+                eq(autoTaggedDocumentsTagsTable.documentId, documentId),
+                eq(autoTaggedDocumentsTagsTable.tagId, tagId),
+              ),
+            ),
+          ),
+        );
+    }
   }
 
   return { insertedPairs };
@@ -341,6 +387,14 @@ async function removeTagsFromDocumentsBatch({
       .returning({ documentId: documentsTagsTable.documentId, tagId: documentsTagsTable.tagId });
 
     removedPairs.push(...rows);
+    await db
+      .delete(autoTaggedDocumentsTagsTable)
+      .where(
+        and(
+          inArray(autoTaggedDocumentsTagsTable.documentId, docChunk),
+          inArray(autoTaggedDocumentsTagsTable.tagId, tagIds),
+        ),
+      );
   }
 
   return { removedPairs };

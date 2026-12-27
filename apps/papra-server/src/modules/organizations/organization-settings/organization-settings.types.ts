@@ -1,4 +1,5 @@
 import type { organizationSettingsTable } from './organization-settings.tables';
+import type { Locale } from '@papra/std';
 
 export type OrganizationSettings = {
   ai: {
@@ -6,6 +7,7 @@ export type OrganizationSettings = {
       isEnabled: boolean;
       canCreateNewTags: boolean;
       maxTags: number;
+      language: Locale;
       modelId?: string;
     };
   };
@@ -16,5 +18,6 @@ export type DbUpdatableOrganizationSettings = Pick<
   | 'aiAutoTaggingEnabled'
   | 'aiAutoTaggingCanCreateNewTags'
   | 'aiAutoTaggingMaxTags'
+  | 'aiAutoTaggingLanguage'
   | 'aiAutoTaggingModelId'
 >;

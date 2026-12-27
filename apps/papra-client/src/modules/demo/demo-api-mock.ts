@@ -1539,6 +1539,7 @@ const inMemoryApiMock: Record<string, { handler: any }> = {
               isEnabled: false,
               canCreateNewTags: false,
               maxTags: 10,
+              language: 'en',
             },
           },
         },

@@ -17,7 +17,12 @@ import { buildEnrichDocument } from './document-enrichment.usecases';
 import { buildTagsEnrichmentCapability } from './enrichment-capabilities/tags/tags.enrichment-capability';
 
 function createTestResolveOrganizationSettings(
-  autoTagging: Partial<{ isEnabled: boolean; canCreateNewTags: boolean; maxTags: number }> = {},
+  autoTagging: Partial<{
+    isEnabled: boolean;
+    canCreateNewTags: boolean;
+    maxTags: number;
+    language: string;
+  }> = {},
 ): ResolveOrganizationSettingsUsecase {
   return async () => ({
     organizationSettings: {
@@ -26,6 +31,7 @@ function createTestResolveOrganizationSettings(
           isEnabled: true,
           canCreateNewTags: false,
           maxTags: 5,
+          language: 'en',
           modelId: 'gpt-4',
           ...autoTagging,
         },
@@ -71,6 +77,8 @@ async function createTestDeps(
           createTag: async (args) => createTag({ ...args, config, tagsRepository }),
           applyTagsToDocuments: async (args) =>
             applyTagsToDocuments({ ...args, tagsRepository, eventServices, logger }),
+          getAutoTaggedTagIdsForDocument: async (args) =>
+            tagsRepository.getAutoTaggedTagIdsForDocument(args),
         }),
       }),
     ],
@@ -208,7 +216,7 @@ describe('document enrichment', () => {
     const enrichDocument = buildEnrichDocument({
       ...deps,
       aiServices,
-      resolveOrganizationSettings: createTestResolveOrganizationSettings(),
+      resolveOrganizationSettings: createTestResolveOrganizationSettings({ language: 'fr' }),
     });
 
     await enrichDocument(documentIds);
@@ -236,6 +244,7 @@ describe('document enrichment', () => {
       DOCUMENT TAGS
 
       - Suggest tags that are relevant to the document content.
+      - For new tags, write names and descriptions in Français (locale: fr). Use existing tag names exactly as provided.
       - Select at most 5 tags.
       - You may only suggest existing tags.
       - If no relevant tags can be found, return an empty list."
@@ -280,6 +289,7 @@ describe('document enrichment', () => {
       DOCUMENT TAGS
 
       - Suggest tags that are relevant to the document content.
+      - For new tags, write names and descriptions in English (locale: en). Use existing tag names exactly as provided.
       - Select at most 2 tags.
       - You may suggest new tags that do not exist yet.
       - If you suggest new tags, provide an optional description for each new tag.
