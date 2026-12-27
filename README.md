@@ -1,4 +1,4 @@
-<p align="center"> 
+<p align="center">
 <picture>
     <source srcset="./.github/icon-dark.png" media="(prefers-color-scheme: light)">
     <source srcset="./.github/icon-light.png" media="(prefers-color-scheme: dark)">
