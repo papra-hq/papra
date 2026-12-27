@@ -60,7 +60,7 @@ jobs:
             BUILD_DATE=${{ steps.meta.outputs.build_date }}
           tags: |
             cschwarz007/papra:latest-root
-            cschwarz007papra:${{ inputs.version }}-root
+            cschwarz007/papra:${{ inputs.version }}-root
 
       - name: Build and push rootless Docker image
         uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
