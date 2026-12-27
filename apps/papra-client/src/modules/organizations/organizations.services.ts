@@ -7,6 +7,7 @@ import type {
 } from './organizations.types';
 import { apiClient } from '../shared/http/api-client';
 import { coerceDates } from '../shared/http/http-client.models';
+import type { Locale } from '@papra/std';
 
 export async function inviteOrganizationMember({
   organizationId,
@@ -175,6 +176,7 @@ export async function fetchOrganizationSettings({ organizationId }: { organizati
           isEnabled: boolean;
           canCreateNewTags: boolean;
           maxTags: number;
+          language: Locale;
         };
       };
     };
@@ -199,6 +201,7 @@ export async function updateOrganizationSettings({
         isEnabled?: boolean;
         canCreateNewTags?: boolean;
         maxTags?: number;
+        language?: Locale;
       };
     };
   };

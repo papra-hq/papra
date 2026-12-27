@@ -3,6 +3,7 @@ import { defineDocumentEnrichmentCapabilityFactory } from '../enrichment-capabil
 import type { buildApplyAutoTaggingActions } from '../../../auto-tagging/auto-tagging.usecases';
 import type { Config } from '../../../config/config.types';
 import { getTagsActions } from '../../../auto-tagging/auto-tagging.models';
+import { locales } from '@papra/std';
 
 export const buildTagsEnrichmentCapability = defineDocumentEnrichmentCapabilityFactory(
   ({
@@ -24,13 +25,15 @@ export const buildTagsEnrichmentCapability = defineDocumentEnrichmentCapabilityF
         (organizationSettings.ai.autoTagging.canCreateNewTags || tags.length > 0),
 
       buildSystemPromptFragments: ({ organizationSettings }) => {
-        const { canCreateNewTags, maxTags } = organizationSettings.ai.autoTagging;
+        const { canCreateNewTags, maxTags, language } = organizationSettings.ai.autoTagging;
+        const languageName = locales.find((locale) => locale.key === language)?.name ?? language;
 
         return {
           fragment: [
             'DOCUMENT TAGS',
             '',
             '- Suggest tags that are relevant to the document content.',
+            `- For new tags, write names and descriptions in ${languageName} (locale: ${language}). Use existing tag names exactly as provided.`,
             `- Select at most ${maxTags} tags.`,
 
             ...(canCreateNewTags

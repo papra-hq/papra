@@ -30,6 +30,7 @@ describe('organization-settings.repository', () => {
               'aiAutoTaggingEnabled',
               'aiAutoTaggingCanCreateNewTags',
               'aiAutoTaggingMaxTags',
+              'aiAutoTaggingLanguage',
             ]),
           )
           .from(organizationSettingsTable),
@@ -39,6 +40,7 @@ describe('organization-settings.repository', () => {
           aiAutoTaggingEnabled: true,
           aiAutoTaggingCanCreateNewTags: null,
           aiAutoTaggingMaxTags: null,
+          aiAutoTaggingLanguage: null,
         },
       ]);
 
@@ -48,6 +50,7 @@ describe('organization-settings.repository', () => {
           aiAutoTaggingEnabled: false,
           aiAutoTaggingCanCreateNewTags: true,
           aiAutoTaggingMaxTags: 5,
+          aiAutoTaggingLanguage: 'fr',
         },
       });
 
@@ -59,6 +62,7 @@ describe('organization-settings.repository', () => {
               'aiAutoTaggingEnabled',
               'aiAutoTaggingCanCreateNewTags',
               'aiAutoTaggingMaxTags',
+              'aiAutoTaggingLanguage',
             ]),
           )
           .from(organizationSettingsTable),
@@ -68,6 +72,7 @@ describe('organization-settings.repository', () => {
           aiAutoTaggingEnabled: false,
           aiAutoTaggingCanCreateNewTags: true,
           aiAutoTaggingMaxTags: 5,
+          aiAutoTaggingLanguage: 'fr',
         },
       ]);
     });

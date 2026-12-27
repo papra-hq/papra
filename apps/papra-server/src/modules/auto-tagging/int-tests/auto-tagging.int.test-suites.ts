@@ -90,7 +90,13 @@ export async function runAutoTaggingTestSuite({
     resolveOrganizationSettings: async () => ({
       organizationSettings: {
         ai: {
-          autoTagging: { isEnabled: true, canCreateNewTags: false, maxTags: 3, modelId },
+          autoTagging: {
+            isEnabled: true,
+            canCreateNewTags: false,
+            maxTags: 3,
+            language: 'en',
+            modelId,
+          },
         },
       },
     }),

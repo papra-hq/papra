@@ -59,6 +59,8 @@ export async function registerEnrichDocumentTask({
               createTag: async (args) => createTag({ ...args, config, tagsRepository }),
               applyTagsToDocuments: async (args) =>
                 applyTagsToDocuments({ ...args, tagsRepository, eventServices, logger }),
+              getAutoTaggedTagIdsForDocument: async (args) =>
+                tagsRepository.getAutoTaggedTagIdsForDocument(args),
             }),
           }),
         ],

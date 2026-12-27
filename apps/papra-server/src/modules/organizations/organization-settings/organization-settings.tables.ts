@@ -20,4 +20,5 @@ export const organizationSettingsTable = sqliteTable('organization_settings', {
   }),
   aiAutoTaggingMaxTags: integer('ai_auto_tagging_max_tags'),
   aiAutoTaggingModelId: text('ai_auto_tagging_model_id'),
+  aiAutoTaggingLanguage: text('ai_auto_tagging_language'),
 });

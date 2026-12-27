@@ -93,6 +93,7 @@ export async function applyTagsToDocuments({
   documentIds,
   addTagIds = [],
   removeTagIds = [],
+  isAutoTagged = false,
   organizationId,
   userId,
 
@@ -103,6 +104,7 @@ export async function applyTagsToDocuments({
   documentIds: string[];
   addTagIds?: string[];
   removeTagIds?: string[];
+  isAutoTagged?: boolean;
   organizationId: string;
   userId?: string;
 
@@ -124,7 +126,7 @@ export async function applyTagsToDocuments({
   const tagsById = new Map(tags.map((tag) => [tag.id, tag]));
 
   const [{ insertedPairs }, { removedPairs }] = await Promise.all([
-    tagsRepository.addTagsToDocumentsBatch({ documentIds, tagIds: addTagIds }),
+    tagsRepository.addTagsToDocumentsBatch({ documentIds, tagIds: addTagIds, isAutoTagged }),
     tagsRepository.removeTagsFromDocumentsBatch({ documentIds, tagIds: removeTagIds }),
   ]);
 

@@ -270,6 +270,9 @@ export const translations = {
   'organization.settings.auto-tagging.enabled.label': 'Enable auto tagging',
   'organization.settings.auto-tagging.enabled.description':
     'When enabled, documents added to this organization are automatically tagged by the AI.',
+  'organization.settings.auto-tagging.language.label': 'Tag language',
+  'organization.settings.auto-tagging.language.description':
+    'When auto tagging is enabled, changing the language queues AI re-tagging for existing documents.',
   'organization.settings.auto-tagging.create-tags.label': 'Allow creating new tags',
   'organization.settings.auto-tagging.create-tags.description':
     'When enabled, the AI can create new tags. Otherwise, it can only use existing ones.',

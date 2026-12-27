@@ -1,6 +1,7 @@
 import type { Config } from '../../config/config.types';
 import type { OrganizationSettingsRepository } from './organization-settings.repository';
 import type { OrganizationSettings } from './organization-settings.types';
+import { locales } from '@papra/std';
 
 export type ResolveOrganizationSettingsUsecase = ReturnType<
   typeof createResolveOrganizationSettingsUsecase
@@ -53,6 +54,10 @@ export async function resolveOrganizationSettings({
 
           maxTags:
             organizationRawSettings?.aiAutoTaggingMaxTags ?? config.autoTagging.defaultMaxTags,
+
+          language:
+            locales.find(({ key }) => key === organizationRawSettings?.aiAutoTaggingLanguage)
+              ?.key ?? 'en',
 
           modelId:
             organizationRawSettings?.aiAutoTaggingModelId ??

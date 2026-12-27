@@ -12,6 +12,7 @@ import {
 import { createOrganizationSettingsRepository } from './organization-settings.repository';
 import { resolveOrganizationSettings } from './organization-settings.usecases';
 import { formatOrganizationSettingsForApiResponse } from './organization-settings.models';
+import { locales } from '@papra/std';
 
 export function registerOrganizationSettingsRoutes(context: RouteDefinitionContext) {
   setupGetOrganizationSettingsRoute(context);
@@ -49,7 +50,12 @@ export function setupGetOrganizationSettingsRoute({ app, db, config }: RouteDefi
   );
 }
 
-export function setupUpdateOrganizationSettingsRoute({ app, db }: RouteDefinitionContext) {
+export function setupUpdateOrganizationSettingsRoute({
+  app,
+  db,
+  config,
+  taskServices,
+}: RouteDefinitionContext) {
   app.patch(
     '/api/organizations/:organizationId/settings',
     requireAuthentication({ apiKeyPermissions: ['organizations:update'] }),
@@ -69,6 +75,9 @@ export function setupUpdateOrganizationSettingsRoute({ app, db }: RouteDefinitio
                 maxTags: v.optional(
                   v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(100)),
                 ),
+                language: v.optional(
+                  v.picklist(locales.map(({ key }) => key) as [string, ...string[]]),
+                ),
               }),
             ),
           }),
@@ -85,6 +94,14 @@ export function setupUpdateOrganizationSettingsRoute({ app, db }: RouteDefinitio
 
       await ensureUserIsOwnerOfOrganization({ userId, organizationId, organizationsRepository });
 
+      const previousSettings = organizationSettingsPartials.ai?.autoTagging?.language
+        ? await resolveOrganizationSettings({
+            organizationId,
+            organizationSettingsRepository,
+            config,
+          })
+        : undefined;
+
       await organizationSettingsRepository.createOrUpdateOrganizationSettings({
         organizationId,
         settings: {
@@ -92,8 +109,27 @@ export function setupUpdateOrganizationSettingsRoute({ app, db }: RouteDefinitio
             organizationSettingsPartials.ai?.autoTagging?.canCreateNewTags,
           aiAutoTaggingEnabled: organizationSettingsPartials.ai?.autoTagging?.isEnabled,
           aiAutoTaggingMaxTags: organizationSettingsPartials.ai?.autoTagging?.maxTags,
+          aiAutoTaggingLanguage: organizationSettingsPartials.ai?.autoTagging?.language,
         },
       });
+
+      const language = organizationSettingsPartials.ai?.autoTagging?.language;
+      const isAutoTaggingEnabled =
+        organizationSettingsPartials.ai?.autoTagging?.isEnabled ??
+        previousSettings?.organizationSettings.ai.autoTagging.isEnabled;
+
+      if (
+        language &&
+        language !== previousSettings?.organizationSettings.ai.autoTagging.language &&
+        isAutoTaggingEnabled &&
+        config.ai.isEnabled &&
+        config.autoTagging.isEnabled
+      ) {
+        await taskServices.scheduleJob({
+          taskName: 'retag-organization-documents',
+          data: { organizationId },
+        });
+      }
 
       return context.body(null, 204);
     },

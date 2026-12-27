@@ -23,7 +23,7 @@ import {
   taggingRuleConditionsTable,
   taggingRulesTable,
 } from '../../tagging-rules/tagging-rules.tables';
-import { documentsTagsTable, tagsTable } from '../../tags/tags.table';
+import { autoTaggedDocumentsTagsTable, documentsTagsTable, tagsTable } from '../../tags/tags.table';
 import { usersTable } from '../../users/users.table';
 import {
   webhookDeliveriesTable,
@@ -65,6 +65,7 @@ const seedTables = {
   documents: documentsTable,
   documentShareLinks: documentShareLinksTable,
   documentsTags: documentsTagsTable,
+  autoTaggedDocumentsTags: autoTaggedDocumentsTagsTable,
   intakeEmails: intakeEmailsTable,
   organizationInvitations: organizationInvitationsTable,
   organizationMembers: organizationMembersTable,

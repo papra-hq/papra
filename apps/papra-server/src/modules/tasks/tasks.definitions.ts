@@ -1,4 +1,5 @@
 import { registerEnrichDocumentTask } from '../document-enrichment/tasks/enrich-document.task';
+import { registerRetagOrganizationDocumentsTask } from '../document-enrichment/tasks/retag-organization-documents.task';
 import type { GlobalDependencies } from '../app/server.types';
 import { registerExtractDocumentFileContentTask } from '../documents/tasks/extract-document-file-content.task';
 import { registerHardDeleteExpiredDocumentsTask } from '../documents/tasks/hard-delete-expired-documents.task';
@@ -16,5 +17,6 @@ export async function registerTaskDefinitions(deps: GlobalDependencies) {
   await registerApplyTaggingRuleToDocumentsTask(deps);
   await registerPurgeExpiredKvEntriesTask(deps);
   await registerEnrichDocumentTask(deps);
+  registerRetagOrganizationDocumentsTask(deps);
   await registerReverifyPlanEntitlementsTask(deps);
 }
