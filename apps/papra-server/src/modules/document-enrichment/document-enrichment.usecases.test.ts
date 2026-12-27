@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import * as v from 'valibot';
+import type { Locale } from '@papra/std';
 import type { AiServices } from '../ai/ai.services';
 import { createInMemoryDatabase } from '../app/database/database.test-utils';
 import { createTestEventServices } from '../app/events/events.test-utils';
@@ -21,7 +22,7 @@ function createTestResolveOrganizationSettings(
     isEnabled: boolean;
     canCreateNewTags: boolean;
     maxTags: number;
-    language: string;
+    language: Locale;
   }> = {},
 ): ResolveOrganizationSettingsUsecase {
   return async () => ({

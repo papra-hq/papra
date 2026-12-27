@@ -126,7 +126,13 @@ const AutoTaggingSettingsCard: Component<{
           <Select
             options={locales.map(({ key }) => key)}
             value={props.settings.language}
-            onChange={(language) => language && updateSettings({ language })}
+            onChange={async (language) => {
+              const selectedLanguage = locales.find(({ key }) => key === language)?.key;
+
+              if (selectedLanguage) {
+                await updateSettings({ language: selectedLanguage });
+              }
+            }}
             itemComponent={(itemProps) => (
               <SelectItem item={itemProps.item}>
                 {locales.find(({ key }) => key === itemProps.item.rawValue)?.name}

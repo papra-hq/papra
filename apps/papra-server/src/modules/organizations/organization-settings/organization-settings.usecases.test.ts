@@ -18,4 +18,24 @@ describe('organization settings usecases', () => {
 
     expect(organizationSettings.ai.autoTagging.language).toEqual('en');
   });
+
+  test('defaults unsupported auto-tagging languages to English', async () => {
+    const { db } = await createInMemoryDatabase({
+      organizations: [{ id: 'org_1', name: 'Organization 1' }],
+    });
+    const organizationSettingsRepository = createOrganizationSettingsRepository({ db });
+
+    await organizationSettingsRepository.createOrUpdateOrganizationSettings({
+      organizationId: 'org_1',
+      settings: { aiAutoTaggingLanguage: 'unsupported' },
+    });
+
+    const { organizationSettings } = await resolveOrganizationSettings({
+      organizationId: 'org_1',
+      config: overrideConfig(),
+      organizationSettingsRepository,
+    });
+
+    expect(organizationSettings.ai.autoTagging.language).toEqual('en');
+  });
 });
