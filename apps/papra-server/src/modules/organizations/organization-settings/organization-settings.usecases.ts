@@ -56,8 +56,8 @@ export async function resolveOrganizationSettings({
             organizationRawSettings?.aiAutoTaggingMaxTags ?? config.autoTagging.defaultMaxTags,
 
           language:
-            locales.find(({ key }) => key === organizationRawSettings?.aiAutoTaggingLanguage)?.key ??
-            'en',
+            locales.find(({ key }) => key === organizationRawSettings?.aiAutoTaggingLanguage)
+              ?.key ?? 'en',
 
           modelId:
             organizationRawSettings?.aiAutoTaggingModelId ??

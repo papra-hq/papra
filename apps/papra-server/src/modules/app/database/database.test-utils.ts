@@ -23,11 +23,7 @@ import {
   taggingRuleConditionsTable,
   taggingRulesTable,
 } from '../../tagging-rules/tagging-rules.tables';
-import {
-  autoTaggedDocumentsTagsTable,
-  documentsTagsTable,
-  tagsTable,
-} from '../../tags/tags.table';
+import { autoTaggedDocumentsTagsTable, documentsTagsTable, tagsTable } from '../../tags/tags.table';
 import { usersTable } from '../../users/users.table';
 import {
   webhookDeliveriesTable,

@@ -95,7 +95,9 @@ describe('auto-tagging usecases', () => {
         ['tag_1', 'tag_2', invoiceTag.id].sort(),
       );
       expect(
-        (await deps.db.select().from(autoTaggedDocumentsTagsTable)).map(({ tagId }) => tagId).sort(),
+        (await deps.db.select().from(autoTaggedDocumentsTagsTable))
+          .map(({ tagId }) => tagId)
+          .sort(),
       ).toEqual(['tag_1', invoiceTag.id].sort());
       expect(deps.eventServices.getEmittedEvents()).toEqual([
         {
@@ -146,12 +148,10 @@ describe('auto-tagging usecases', () => {
 
     test('re-running auto-tagging replaces previous AI tags but preserves non-AI tags', async () => {
       const deps = await createTestDeps(seed);
-      await deps.db
-        .insert(documentsTagsTable)
-        .values([
-          { documentId: 'doc_1', tagId: 'tag_1' },
-          { documentId: 'doc_1', tagId: 'tag_2' },
-        ]);
+      await deps.db.insert(documentsTagsTable).values([
+        { documentId: 'doc_1', tagId: 'tag_1' },
+        { documentId: 'doc_1', tagId: 'tag_2' },
+      ]);
       await deps.db
         .insert(autoTaggedDocumentsTagsTable)
         .values({ documentId: 'doc_1', tagId: 'tag_1' });

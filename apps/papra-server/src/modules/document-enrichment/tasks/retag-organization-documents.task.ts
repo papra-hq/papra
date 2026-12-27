@@ -16,9 +16,9 @@ export function buildQueueOrganizationRetagging({
   return async ({ organizationId }: { organizationId: string }) => {
     let queuedCount = 0;
 
-    for await (const document of documentsRepository.getAllOrganizationUndeletedDocumentsIterator(
-      { organizationId },
-    )) {
+    for await (const document of documentsRepository.getAllOrganizationUndeletedDocumentsIterator({
+      organizationId,
+    })) {
       if (document.content.trim().length === 0) {
         continue;
       }

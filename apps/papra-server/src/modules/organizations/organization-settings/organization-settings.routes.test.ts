@@ -15,9 +15,7 @@ describe('organization settings routes', () => {
     const { db } = await createInMemoryDatabase({
       users: [{ id: userId, email: 'owner@example.com' }],
       organizations: [{ id: organizationId, name: 'Organization' }],
-      organizationMembers: [
-        { organizationId, userId, role: ORGANIZATION_ROLES.OWNER },
-      ],
+      organizationMembers: [{ organizationId, userId, role: ORGANIZATION_ROLES.OWNER }],
     });
     await db.insert(organizationSettingsTable).values({
       organizationId,
@@ -32,9 +30,7 @@ describe('organization settings routes', () => {
     });
     const taskServices = createInMemoryTaskServices();
     const scheduleJob = vi.spyOn(taskServices, 'scheduleJob');
-    const { app } = createServer(
-      createTestServerDependencies({ db, config, taskServices }),
-    );
+    const { app } = createServer(createTestServerDependencies({ db, config, taskServices }));
 
     const response = await app.request(
       `/api/organizations/${organizationId}/settings`,
@@ -57,9 +53,7 @@ describe('organization settings routes', () => {
     const { db } = await createInMemoryDatabase({
       users: [{ id: userId, email: 'owner@example.com' }],
       organizations: [{ id: organizationId, name: 'Organization' }],
-      organizationMembers: [
-        { organizationId, userId, role: ORGANIZATION_ROLES.OWNER },
-      ],
+      organizationMembers: [{ organizationId, userId, role: ORGANIZATION_ROLES.OWNER }],
     });
     const { app } = createServer(
       createTestServerDependencies({ db, config: overrideConfig({ env: 'test' }) }),
